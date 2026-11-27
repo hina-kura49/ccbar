@@ -1,6 +1,7 @@
-// CCBar.app: メニューバーに ccbar の表示を出す小さなアプリ。
-// 30 秒ごとに同梱の `ccbar show` を呼び、1 行目をバーの文字、`---` の後をメニューの行にする。
-// 初回の起動でログイン項目に登録する（メニューから外せる）。
+// CCBar.app: a tiny menu bar app that shows the output of ccbar.
+// Every 30 seconds it runs the bundled `ccbar show`; the first line becomes the bar text
+// and the lines after `---` become menu items.
+// On first launch it registers itself as a login item (can be turned off from the menu).
 import AppKit
 import ServiceManagement
 
@@ -27,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: refreshSeconds, repeats: true) { [weak self] _ in
             self?.refresh()
         }
-        // スリープ明けはすぐ更新する
+        // Refresh right after waking from sleep
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.refresh() }
@@ -62,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func apply(_ out: String?) {
         guard let out else {
             item.button?.title = "ccbar ?"
-            lines = ["ccbar が見つかりません: \(ccbarPath)"]
+            lines = ["ccbar not found: \(ccbarPath)"]
             return
         }
         let all = out.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
@@ -74,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    // メニューは開くたびに作り直す（ログイン項目の状態を正しく出すため）
+    // Rebuild the menu each time it opens so the login item state is current
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         for line in lines {
@@ -83,15 +84,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(mi)
         }
         menu.addItem(.separator())
-        let refreshItem = NSMenuItem(title: "今すぐ更新", action: #selector(refreshNow), keyEquivalent: "r")
+        let refreshItem = NSMenuItem(title: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "r")
         refreshItem.target = self
         menu.addItem(refreshItem)
-        let login = NSMenuItem(title: "ログイン時に起動", action: #selector(toggleLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "終了", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit CCBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
     }
 
     @objc private func refreshNow() { refresh() }

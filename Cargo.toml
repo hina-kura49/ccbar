@@ -3,7 +3,11 @@ name = "ccbar"
 version = "0.2.0"
 edition = "2024"
 license = "MIT"
-description = "Claude Code の 7日枠の消費率を macOS のメニューバーに出す"
+description = "Show Claude Code's 7-day usage limit in the macOS menu bar"
+readme = "README.md"
+keywords = ["claude-code", "macos", "menubar", "statusline"]
+categories = ["command-line-utilities"]
+authors = ["Kurashina Hinata"]
 repository = "https://github.com/hina-kura49/ccbar"
 
 [dependencies]

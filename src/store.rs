@@ -1,4 +1,4 @@
-//! 副作用のある部分（ファイルの読み書きと osascript）。薄く保つ。
+//! Side effects (file I/O and osascript). Keep this thin.
 
 use serde::{Deserialize, Serialize};
 use std::fs::{self, DirBuilder, OpenOptions};
@@ -7,7 +7,7 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// 読み込む最大バイト数。異常に大きい入力・ファイルでメモリを使わないための上限。
+/// Upper bound on bytes read, so an oversized input or file cannot use much memory.
 const MAX_BYTES: u64 = 256 * 1024;
 
 pub fn now_secs() -> u64 {
@@ -21,29 +21,31 @@ fn data_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("CCBAR_DIR") {
         return PathBuf::from(d);
     }
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
     home.join("Library/Caches/ccbar")
 }
 
-/// 保存先を作る（自分だけが読み書きできる 0700）。シンボリックリンクなら使わない。
+/// Create the data directory (0700, owner only). Refuse to use it if it is a symlink.
 fn ensure_dir(dir: &Path) -> io::Result<()> {
     if let Ok(meta) = fs::symlink_metadata(dir) {
         if meta.file_type().is_symlink() {
-            return Err(io::Error::other("保存先がシンボリックリンクです"));
+            return Err(io::Error::other("data directory is a symlink"));
         }
         return Ok(());
     }
     DirBuilder::new().recursive(true).mode(0o700).create(dir)
 }
 
-/// stdin を上限つきで読む。
+/// Read stdin up to the size limit.
 pub fn read_stdin_limited() -> io::Result<String> {
     let mut buf = String::new();
     io::stdin().take(MAX_BYTES).read_to_string(&mut buf)?;
     Ok(buf)
 }
 
-/// JSON ファイルを読む。無い・壊れている・大きすぎるときは既定値。
+/// Read a JSON file. Missing, broken or oversized files yield the default value.
 pub fn read_json<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
     let Ok(f) = fs::File::open(data_dir().join(name)) else {
         return T::default();
@@ -55,13 +57,17 @@ pub fn read_json<T: for<'de> Deserialize<'de> + Default>(name: &str) -> T {
     serde_json::from_slice(&buf).unwrap_or_default()
 }
 
-/// 一時ファイル（0600・既存なら失敗）に書いてから rename で差し替える。
+/// Write to a fresh temp file (0600, fails if it exists) and rename it into place.
 pub fn write_json_atomic<T: Serialize>(name: &str, value: &T) -> io::Result<()> {
     let dir = data_dir();
     ensure_dir(&dir)?;
     let tmp = dir.join(format!("{name}.{}.tmp", std::process::id()));
     let result = (|| {
-        let mut f = OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp)?;
         f.write_all(&serde_json::to_vec(value)?)?;
         fs::rename(&tmp, dir.join(name))
     })();
@@ -71,7 +77,7 @@ pub fn write_json_atomic<T: Serialize>(name: &str, value: &T) -> io::Result<()> 
     result
 }
 
-/// 通知を出す。文字列は呼び出し側の固定文言だけを渡すこと（AppleScript に埋め込むため）。
+/// Show a notification. Pass only fixed strings: they are embedded in AppleScript.
 pub fn notify(title: &str, message: &str) {
     let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
     let script = format!(

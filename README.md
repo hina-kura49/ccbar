@@ -1,47 +1,70 @@
 # ccbar
 
-Claude Code の **7日枠の消費率** を macOS のメニューバーに常時表示し、枠が回復したら通知する小さなツールです。
+[![CI](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-```
-7d 14%
-```
+English | [日本語](README.ja.md)
 
-- Claude Code の status line が渡す JSON だけを使います（API 直叩き・OAuth トークンの読み取りはしません）。
-- メニューバーの表示は `CCBar.app`（Swift の小さなアプリ）が受け持ち、計算は Rust の `ccbar` が行います。
-- 5時間枠は値が届かないことが多いので表示しません。
+A tiny macOS menu bar app that shows how much of your **Claude Code 7-day usage limit** you have used, and notifies you when it resets.
 
-## インストール
+![ccbar in the menu bar](docs/demo.gif)
+
+- Uses only the JSON that Claude Code passes to its status line. No API calls, no reading of OAuth tokens.
+- `CCBar.app` (a small Swift app) draws the menu bar item; `ccbar` (Rust) does the work.
+- The 5-hour window is not shown, because the status line often does not include it.
+
+## Requirements
+
+- macOS 13 or later
+- Rust (to build `ccbar`) and the Xcode Command Line Tools (to build `CCBar.app`)
+- A Claude Code subscription that reports rate limits in the status line (Pro / Max)
+
+## Install
 
 ```sh
 git clone https://github.com/hina-kura49/ccbar && cd ccbar
-cargo install --path .        # status line から呼ぶ ccbar
-./app/build.sh --install      # /Applications/CCBar.app を作って起動
+cargo install --path .        # the `ccbar` command called from the status line
+./app/build.sh --install      # builds /Applications/CCBar.app and launches it
 ```
 
-`CCBar.app` は初回の起動でログイン項目に登録されます。外したいときはメニューの「ログイン時に起動」を切ります。
+`CCBar.app` adds itself to your login items on first launch. To turn that off, uncheck **Launch at Login** in its menu.
 
-## 設定
+## Setup
 
-`~/.claude/settings.json` に追加します。
+Add this to `~/.claude/settings.json`:
 
 ```json
 { "statusLine": { "type": "command", "command": "ccbar tap" } }
 ```
 
-## 仕組み
+The status line itself also shows `7d 41%`.
 
-| コマンド | 役割 |
+## How it works
+
+| Command | What it does |
 | --- | --- |
-| `ccbar tap` | stdin の JSON から `rate_limits` を取り出し `~/Library/Caches/ccbar/state.json` に保存 |
-| `ccbar show` | 保存した値と現在時刻から表示を作り、回復を通知（`notified.json` に記録）。`CCBar.app` が 30 秒ごとに呼ぶ |
+| `ccbar tap` | Reads the status line JSON from stdin, extracts `rate_limits`, and saves it to `~/Library/Caches/ccbar/state.json` |
+| `ccbar show` | Builds the menu bar text from the saved values and the current time, and sends the reset notification (recorded in `notified.json`). `CCBar.app` runs it every 30 seconds |
 
-回復の通知は、消費率 50% 以上・回復から 10 分以内・同じ回復で未通知のときだけ出します。
+A reset notification is sent only when usage was 50% or more, the reset happened within the last 10 minutes, and that reset has not been notified yet.
 
-## 注意
+Set `CCBAR_DIR` to store the files somewhere else.
 
-- 値が出るのは Pro / Max 契約のときだけです。回復した枠は JSON から落ちることがあります。
-- Claude Code を閉じている間は値が更新されません（「最終更新」で確認できます）。
+## Notes
 
-## ライセンス
+- Values only appear on plans that report rate limits. A window that has reset may drop out of the JSON.
+- Values are not updated while Claude Code is closed. Check **Updated** in the menu.
+- This is an unofficial community tool.
 
-MIT
+## Development
+
+```sh
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo deny check                       # license and advisory checks
+python3 scripts/third-party-notices.py # regenerate THIRD_PARTY_NOTICES.md after changing dependencies
+```
+
+## License
+
+[MIT](LICENSE). Licenses of bundled third-party crates are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

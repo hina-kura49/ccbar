@@ -1,7 +1,7 @@
 #!/bin/bash
-# CCBar.app を作り、/Applications に入れる。
-#   ./app/build.sh            … target/CCBar.app を作る
-#   ./app/build.sh --install  … 作って /Applications/CCBar.app に入れ、起動する
+# Build CCBar.app and optionally install it.
+#   ./app/build.sh            build target/CCBar.app
+#   ./app/build.sh --install  build, copy to /Applications/CCBar.app and launch it
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/target/CCBar.app"
@@ -9,18 +9,19 @@ out="$root/target/CCBar.app"
 cargo build --release --manifest-path "$root/Cargo.toml"
 rm -rf "$out"
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
-cp "$root/app/AppIcon.icns" "$out/Contents/Resources/AppIcon.icns"  # 作り直すときは swift app/make-icon.swift で PNG を描く
+cp "$root/app/AppIcon.icns" "$out/Contents/Resources/AppIcon.icns"  # regenerate with: swift app/make-icon.swift icon.png
 cp "$root/app/Info.plist" "$out/Contents/Info.plist"
+cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$out/Contents/Resources/"
 swiftc -O -o "$out/Contents/MacOS/CCBar" "$root/app/main.swift"
-# 本体 CCBar と大文字小文字だけ違う名前は上書きになるので ccbar-cli にする
+# "ccbar" would clash with "CCBar" on a case-insensitive filesystem, so use ccbar-cli
 cp "$root/target/release/ccbar" "$out/Contents/MacOS/ccbar-cli"
 codesign --force --deep --sign - "$out" >/dev/null
-echo "作成: $out"
+echo "Built: $out"
 
 if [[ "${1:-}" == "--install" ]]; then
-  pkill -x CCBar 2>/dev/null && sleep 1 || true  # 終わりきる前に開くと -600 で失敗する
+  pkill -x CCBar 2>/dev/null && sleep 1 || true  # opening before it has quit fails with -600
   rm -rf /Applications/CCBar.app
   cp -R "$out" /Applications/CCBar.app
   open /Applications/CCBar.app
-  echo "インストールして起動: /Applications/CCBar.app"
+  echo "Installed and launched: /Applications/CCBar.app"
 fi
