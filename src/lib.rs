@@ -1,4 +1,4 @@
-//! ccbar の中核ロジック。副作用（ファイル・プロセス）は `store` に分けてある。
+//! ccbar の中核ロジック（7日枠だけを扱う。5時間枠は値が届かないことが多いので出さない）。副作用（ファイル・プロセス）は `store` に分けてある。
 
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,6 @@ pub struct StatusInput {
 
 #[derive(Deserialize)]
 pub struct RateLimits {
-    pub five_hour: Option<Window>,
     pub seven_day: Option<Window>,
 }
 
@@ -37,7 +36,6 @@ pub struct Window {
 /// 保存: state.json
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
 pub struct State {
-    pub five_hour: Option<Window>,
     pub seven_day: Option<Window>,
     pub updated_at: u64,
 }
@@ -45,7 +43,6 @@ pub struct State {
 /// 保存: notified.json
 #[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
 pub struct Notified {
-    pub five_hour: Option<u64>,
     pub seven_day: Option<u64>,
 }
 
@@ -53,13 +50,8 @@ pub struct Notified {
 
 /// 新しい入力にある枠だけを上書きし、無い枠は前回の値を残す。
 pub fn merge(mut state: State, input: &StatusInput, now: u64) -> State {
-    if let Some(rl) = &input.rate_limits {
-        if let Some(w) = rl.five_hour {
-            state.five_hour = Some(w);
-        }
-        if let Some(w) = rl.seven_day {
-            state.seven_day = Some(w);
-        }
+    if let Some(w) = input.rate_limits.as_ref().and_then(|rl| rl.seven_day) {
+        state.seven_day = Some(w);
     }
     state.updated_at = now;
     state
@@ -119,8 +111,10 @@ pub fn notify_decision(w: Option<Window>, notified: Option<u64>, now: u64) -> No
 /// 残り時間を「2時間13分」「45分」の形にする。
 pub fn remaining_text(secs: u64) -> String {
     let mins = secs.div_ceil(60);
-    let (h, m) = (mins / 60, mins % 60);
-    if h > 0 {
+    let (d, h, m) = (mins / 1440, mins / 60 % 24, mins % 60);
+    if d > 0 {
+        format!("{d}日{h}時間")
+    } else if h > 0 {
         format!("{h}時間{m}分")
     } else {
         format!("{m}分")
@@ -140,30 +134,26 @@ pub fn reset_time_text(resets_at: u64, now: u64) -> String {
 
 /// メニューバー用の一行。
 pub fn bar_line(state: &State, now: u64) -> String {
-    format!(
-        "5h {} · 7d {}",
-        percent_text(&window_display(state.five_hour, now)),
-        percent_text(&window_display(state.seven_day, now))
-    )
+    format!("7d {}", percent_text(&window_display(state.seven_day, now)))
 }
 
-fn window_row(label: &str, w: Option<Window>, now: u64, with_remaining: bool) -> String {
+fn window_row(label: &str, w: Option<Window>, now: u64) -> String {
     let d = window_display(w, now);
     let pct = percent_text(&d);
     match (d, w) {
         (Display::Used(_), Some(w)) => {
-            let mut s = format!("{label}  {pct}  {}に回復", reset_time_text(w.resets_at, now));
-            if with_remaining {
-                s += &format!("（あと{}）", remaining_text(w.resets_at - now));
-            }
-            s
+            format!(
+                "{label}  {pct}  {}に回復（あと{}）",
+                reset_time_text(w.resets_at, now),
+                remaining_text(w.resets_at - now)
+            )
         }
         (Display::Recovered, _) => format!("{label}  {pct}  回復済み"),
         _ => format!("{label}  --"),
     }
 }
 
-/// SwiftBar 用の全出力。
+/// メニューバー用の全出力。1行目がバーの文字、`---` の後がメニューの行。
 pub fn render(state: &State, now: u64) -> String {
     let updated = if state.updated_at == 0 {
         "--".to_string()
@@ -173,10 +163,9 @@ pub fn render(state: &State, now: u64) -> String {
             .unwrap_or_else(|_| "--".to_string())
     };
     format!(
-        "{}\n---\n{}\n{}\n最終更新  {}\n",
+        "{}\n---\n{}\n最終更新  {}\n",
         bar_line(state, now),
-        window_row("5時間枠", state.five_hour, now, true),
-        window_row("7日枠  ", state.seven_day, now, false),
+        window_row("7日枠", state.seven_day, now),
         updated
     )
 }
@@ -184,8 +173,7 @@ pub fn render(state: &State, now: u64) -> String {
 
 /// state.json を書き直す必要があるか。枠の値が変わらず、直近に書いたばかりなら不要。
 pub fn needs_write(old: &State, new: &State) -> bool {
-    old.five_hour != new.five_hour
-        || old.seven_day != new.seven_day
+    old.seven_day != new.seven_day
         || new.updated_at.saturating_sub(old.updated_at) >= WRITE_SKIP_SECS
 }
 
@@ -209,22 +197,25 @@ mod tests {
 
     #[test]
     fn merge_keeps_missing_windows() {
-        let old = State { five_hour: Some(w(10.0, 5)), seven_day: Some(w(40.0, 9)), updated_at: 1 };
+        let old = State { seven_day: Some(w(40.0, 9)), updated_at: 1 };
+        // 7日枠が無い入力（5時間枠だけ）では前回の 7日枠を残す
         let input: StatusInput =
             serde_json::from_str(r#"{"rate_limits":{"five_hour":{"used_percentage":20.0,"resets_at":7}},"x":1}"#)
                 .unwrap();
         let s = merge(old, &input, 100);
-        assert_eq!(s.five_hour, Some(w(20.0, 7)));
         assert_eq!(s.seven_day, Some(w(40.0, 9)));
+        let input: StatusInput =
+            serde_json::from_str(r#"{"rate_limits":{"seven_day":{"used_percentage":50.0,"resets_at":20}}}"#).unwrap();
+        assert_eq!(merge(s.clone(), &input, 101).seven_day, Some(w(50.0, 20)));
         assert_eq!(s.updated_at, 100);
     }
 
     #[test]
     fn merge_without_rate_limits_only_bumps_time() {
-        let old = State { five_hour: Some(w(10.0, 5)), seven_day: None, updated_at: 1 };
+        let old = State { seven_day: Some(w(10.0, 5)), updated_at: 1 };
         let input: StatusInput = serde_json::from_str("{}").unwrap();
         let s = merge(old, &input, 50);
-        assert_eq!(s.five_hour, Some(w(10.0, 5)));
+        assert_eq!(s.seven_day, Some(w(10.0, 5)));
         assert_eq!(s.updated_at, 50);
     }
 
@@ -251,19 +242,20 @@ mod tests {
 
     #[test]
     fn bar_line_cases() {
-        assert_eq!(bar_line(&State::default(), 0), "5h -- · 7d --");
-        let s = State { five_hour: Some(w(23.0, 2000)), seven_day: Some(w(41.0, 100)), updated_at: 1 };
-        assert_eq!(bar_line(&s, 1000), "5h 23% · 7d 0%");
+        assert_eq!(bar_line(&State::default(), 0), "7d --");
+        let s = State { seven_day: Some(w(41.0, 2000)), updated_at: 1 };
+        assert_eq!(bar_line(&s, 1000), "7d 41%");
+        assert_eq!(bar_line(&s, 2000), "7d 0%");
     }
 
     #[test]
     fn write_skip() {
-        let a = State { five_hour: Some(w(10.0, 5)), seven_day: None, updated_at: 100 };
-        let same = State { updated_at: 130, ..State { five_hour: a.five_hour, seven_day: None, updated_at: 0 } };
+        let a = State { seven_day: Some(w(10.0, 5)), updated_at: 100 };
+        let same = State { seven_day: a.seven_day, updated_at: 130 };
         assert!(!needs_write(&a, &same));
-        let later = State { updated_at: 160, ..State { five_hour: a.five_hour, seven_day: None, updated_at: 0 } };
+        let later = State { seven_day: a.seven_day, updated_at: 160 };
         assert!(needs_write(&a, &later));
-        let changed = State { five_hour: Some(w(11.0, 5)), seven_day: None, updated_at: 101 };
+        let changed = State { seven_day: Some(w(11.0, 5)), updated_at: 101 };
         assert!(needs_write(&a, &changed));
     }
 
@@ -272,5 +264,6 @@ mod tests {
         assert_eq!(remaining_text(2 * 3600 + 13 * 60), "2時間13分");
         assert_eq!(remaining_text(45 * 60), "45分");
         assert_eq!(remaining_text(1), "1分");
+        assert_eq!(remaining_text(3 * 86400 + 5 * 3600 + 60), "3日5時間");
     }
 }

@@ -1,7 +1,7 @@
-//! ccbar: Claude Code の 5時間枠 / 7日枠の消費率をメニューバーに出す小さなツール。
+//! ccbar: Claude Code の 7日枠の消費率をメニューバーに出す小さなツール。
 //!
 //! - `ccbar tap`  : status line の JSON を stdin から受け取り state.json に保存する（記録係）
-//! - `ccbar show` : state.json と現在時刻から SwiftBar 用の出力を作り、必要なら通知する（解釈係）
+//! - `ccbar show` : state.json と現在時刻から メニューバー用の出力を作り、必要なら通知する（解釈係）
 
 use ccbar::store::{notify, now_secs, read_json, read_stdin_limited, write_json_atomic};
 use ccbar::{
@@ -37,10 +37,7 @@ fn show() {
 
     let mut notified: Notified = read_json("notified.json");
     let mut changed = false;
-    for (label, w, rec) in [
-        ("5時間枠", state.five_hour, &mut notified.five_hour),
-        ("7日枠", state.seven_day, &mut notified.seven_day),
-    ] {
+    for (label, w, rec) in [("7日枠", state.seven_day, &mut notified.seven_day)] {
         let decision = notify_decision(w, *rec, now);
         if decision == NotifyDecision::Nothing {
             continue;
