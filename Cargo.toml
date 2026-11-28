@@ -1,6 +1,6 @@
 [package]
 name = "ccbar"
-version = "0.2.0"
+version = "1.0.0"
 edition = "2024"
 license = "MIT"
 description = "Show Claude Code's 7-day usage limit in the macOS menu bar"
