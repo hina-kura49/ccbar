@@ -1,66 +1,60 @@
-# ccbar
+<p align="center"><img src="site/icon.png" width="96" height="96" alt="ccbar icon"></p>
 
-[![CI](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<h1 align="center">ccbar</h1>
 
-English | [日本語](README.ja.md)
+<p align="center"><b>Your Claude Code limit, always in sight.</b><br>
+A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage you have used, and tells you the moment it resets.</p>
 
-A tiny macOS menu bar app that shows how much of your **Claude Code 7-day usage limit** you have used, and notifies you when it resets.
+<p align="center">
+  <a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip"><b>Download for macOS</b></a> ·
+  <a href="https://hina-kura49.github.io/ccbar/">Website</a> ·
+  English | <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">Free &amp; open source · macOS 13+ · Apple Silicon &amp; Intel</p>
 
 ![ccbar: usage climbs in the menu bar, the menu opens, and a notification arrives when the limit resets](docs/demo.gif)
 
+## When you'll use it
+
+- **Thursday evening, deciding whether to start a big refactor.** The menu bar says `7d 86%` and the limit resets Saturday morning, so you save the refactor for Saturday instead of getting cut off halfway.
+- **Pacing a multi-day task.** A glance each morning tells you whether you are on pace, so you spread the heavy sessions across the week.
+- **The moment your limit resets.** A notification tells you right away, so you don't keep running `/usage` to check.
+- **Before a deadline.** Seeing your usage all the time helps you keep enough in reserve for the final fixes.
+
 ## Features
 
-- **Always visible**: `7d 59%` sits in the menu bar, so you don't have to run `/usage` to check.
+- **Always visible**: `7d 59%` sits in the menu bar. Click it for the reset time and how long until it resets.
 - **Reset notification**: a macOS notification tells you when your 7-day limit has reset.
-- **No API calls, no tokens**: it only reads the JSON that Claude Code already passes to its status line.
-- **Small and quiet**: a Rust command-line tool plus a ~100-line Swift app. It launches at login, and you can turn that off.
+- **No API calls, no tokens**: it only reads the data Claude Code already passes to its status line.
+- **Small and quiet**: launches at login (you can turn that off) and stays out of your way.
 
-The 5-hour window is not shown, because the status line often does not include it.
+## Download
 
-## How it works
+**[Download CCBar-macos-universal.zip](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip)** (latest release, Apple Silicon and Intel). All versions are on the [Releases](https://github.com/hina-kura49/ccbar/releases) page, with `SHA256SUMS` to verify the download.
 
-```
-Claude Code ──(status line JSON on stdin)──▶ ccbar tap ──▶ ~/Library/Caches/ccbar/state.json
-                                                                      │
-          menu bar ◀── CCBar.app ◀── ccbar show (every 30 s) ◀────────┘
-                                          └──▶ reset notification
-```
-
-| Command | What it does |
-| --- | --- |
-| `ccbar tap` | Reads the status line JSON from stdin, extracts `rate_limits`, and saves it to `~/Library/Caches/ccbar/state.json`. Prints the status line text (for example `7d 41%`) |
-| `ccbar show` | Builds the menu bar text from the saved values and the current time, and sends the reset notification (recorded in `notified.json`). `CCBar.app` runs it every 30 seconds |
-
-A reset notification is sent only when usage was 50% or more, the reset happened within the last 10 minutes, and that reset has not been notified yet.
-
-## Requirements
-
-- macOS 13 or later
-- Rust (to build `ccbar`) and the Xcode Command Line Tools (to build `CCBar.app`)
-- A Claude Code subscription that reports rate limits in the status line (Pro / Max)
+You need macOS 13 or later and a Claude Code plan that reports usage limits in the status line (Pro or Max).
 
 ## Install
 
-```sh
-git clone https://github.com/hina-kura49/ccbar && cd ccbar
-cargo install --path .        # the `ccbar` command called from the status line
-./app/build.sh --install      # builds /Applications/CCBar.app and launches it
-```
+1. **Unzip and move.** Double-click the zip, then move **CCBar.app** to your **Applications** folder.
+2. **Open it (first time only).** ccbar is free and not signed by Apple, so macOS warns that it can't verify the app. Either right-click CCBar.app and choose **Open**, then **Open** again, or go to **System Settings → Privacy & Security** and click **Open Anyway** next to CCBar. `7d --` appears in your menu bar.
+3. **Connect Claude Code.** Add this to `~/.claude/settings.json` (create the file if it doesn't exist):
 
-`CCBar.app` adds itself to your login items on first launch. To turn that off, uncheck **Launch at Login** in its menu.
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "/Applications/CCBar.app/Contents/MacOS/ccbar-cli tap"
+     }
+   }
+   ```
 
-## Setup
+   The next time Claude Code refreshes its status line, your usage appears in the menu bar, for example `7d 41%`.
 
-Add this to `~/.claude/settings.json`:
+CCBar adds itself to your login items on first launch. To turn that off, uncheck **Launch at Login** in its menu.
 
-```json
-{ "statusLine": { "type": "command", "command": "ccbar tap" } }
-```
-
-The status line itself also shows `7d 41%`. The menu bar catches up the next time Claude Code refreshes its status line.
-
-### Usage
+## Using it
 
 Click the menu bar item to see:
 
@@ -68,39 +62,36 @@ Click the menu bar item to see:
 - **Updated**: when Claude Code last sent values
 - **Refresh Now** (⌘R), **Launch at Login**, **Quit CCBar** (⌘Q)
 
-Set `CCBAR_DIR` to store the files somewhere other than `~/Library/Caches/ccbar`.
-
-## Uninstall
-
-```sh
-pkill -x CCBar; rm -rf /Applications/CCBar.app
-cargo uninstall ccbar
-rm -rf ~/Library/Caches/ccbar
-```
-
-Then remove the `statusLine` entry from `~/.claude/settings.json`. If CCBar still appears in **System Settings → General → Login Items**, remove it there.
-
 ## Privacy
 
 - ccbar never calls an API and never reads OAuth tokens or the keychain.
-- The only input is the JSON that Claude Code pipes to `ccbar tap`. Only `rate_limits` is saved, on your Mac.
-- Nothing is sent over the network. Notifications use the built-in `osascript`.
+- The only input is the data Claude Code passes to its status line. Only the rate limit values are saved, on your Mac.
+- Nothing is sent over the network.
 
-## FAQ and limitations
+## FAQ
 
-- **The menu bar shows `7d --`.** Values only appear on plans that report rate limits, and only after Claude Code has refreshed its status line at least once. A window that has reset may drop out of the JSON.
-- **The value looks old.** Values are not updated while Claude Code is closed. Check **Updated** in the menu.
-- **I already use a status line.** `ccbar tap` replaces it. To keep yours, have your own script pass the same JSON to `ccbar tap` on stdin.
+- **macOS says it can't verify the app.** That's expected for an unsigned free app. Open it once with right-click → **Open**, or **Open Anyway** in **System Settings → Privacy & Security**.
+- **The menu bar shows `7d --`.** Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
+- **The value looks old.** Values are updated only while Claude Code is running. Check **Updated** in the menu.
+- **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.
+- **Why not the 5-hour window?** The status line often doesn't include it.
 - **Linux / Windows?** Only macOS is supported, because the menu bar app uses AppKit.
 
-## Development
+## Uninstall
+
+Choose **Quit CCBar** from its menu, then delete `/Applications/CCBar.app` and `~/Library/Caches/ccbar`, and remove the `statusLine` entry from `~/.claude/settings.json`. If CCBar still appears in **System Settings → General → Login Items**, remove it there.
+
+## Build from source
+
+For developers: install Rust and the Xcode Command Line Tools, then
 
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo deny check                       # license and advisory checks
-python3 scripts/third-party-notices.py # regenerate THIRD_PARTY_NOTICES.md after changing dependencies
+git clone https://github.com/hina-kura49/ccbar && cd ccbar
+cargo install --path .        # the `ccbar` command
+./app/build.sh --install      # builds /Applications/CCBar.app and launches it
 ```
+
+and use `"command": "ccbar tap"` in the setting above. How it works, the commands, and the development workflow are in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## License
 
