@@ -1,0 +1,29 @@
+CCBar - your Claude Code 7-day limit in the macOS menu bar
+https://hina-kura49.github.io/ccbar/
+
+1. Move CCBar.app to your Applications folder.
+
+2. Open it. CCBar is free and open source but not signed by Apple, so the
+   first time macOS says it cannot verify the app. To open it anyway:
+     - Right-click (or Control-click) CCBar.app and choose Open, then Open; or
+     - Open System Settings > Privacy & Security, scroll down and click
+       "Open Anyway" next to CCBar, then confirm.
+   You only need to do this once. "7d --" appears in the menu bar.
+
+3. Tell Claude Code to send its status line to CCBar. Add this to
+   ~/.claude/settings.json (create the file if it does not exist):
+
+     { "statusLine": { "type": "command", "command": "/Applications/CCBar.app/Contents/MacOS/ccbar-cli tap" } }
+
+   The next time Claude Code refreshes its status line, the menu bar shows
+   your usage, for example "7d 41%".
+
+The separate "ccbar" file in this folder is the same command-line tool as a
+standalone binary. You only need it if you prefer a short command: copy it to
+a folder on your PATH (for example /usr/local/bin) and use "ccbar tap" instead.
+
+Uninstall: quit CCBar from its menu, delete /Applications/CCBar.app and
+~/Library/Caches/ccbar, and remove the statusLine entry from
+~/.claude/settings.json.
+
+Source code, license and help: https://github.com/hina-kura49/ccbar
