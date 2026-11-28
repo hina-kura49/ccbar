@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ccbar: Your Claude Code limit, always in sight</title>
+  <meta name="description" content="A tiny, free macOS menu bar app that shows how much of your Claude Code 7-day usage limit you have used, and tells you the moment it resets.">
+  <link rel="canonical" href="https://hina-kura49.github.io/ccbar/">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#ffffff">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ccbar">
+  <meta property="og:title" content="ccbar: Your Claude Code limit, always in sight">
+  <meta property="og:description" content="A tiny, free macOS menu bar app that shows your Claude Code 7-day usage and tells you the moment it resets.">
+  <meta property="og:url" content="https://hina-kura49.github.io/ccbar/">
+  <meta property="og:image" content="https://hina-kura49.github.io/ccbar/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="ccbar: Your Claude Code limit, always in sight. Download for macOS.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@hkurashina49">
+  <meta name="twitter:title" content="ccbar: Your Claude Code limit, always in sight">
+  <meta name="twitter:description" content="A tiny, free macOS menu bar app that shows your Claude Code 7-day usage and tells you the moment it resets.">
+  <meta name="twitter:image" content="https://hina-kura49.github.io/ccbar/og.png">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28">ccbar</a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#use">Use cases</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <img class="hero-icon" src="icon.png" alt="ccbar app icon" width="112" height="112">
+        <h1>ccbar</h1>
+        <p class="pitch">Your Claude Code limit, always in sight.</p>
+        <p class="sub">A tiny menu bar app for macOS that shows how much of your 7-day usage you have left, and tells you the moment it resets.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.39-3.67zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.1 1.76-.96 2.8 1.01.08 2.05-.52 2.68-1.28z"/></svg>
+            Download for macOS
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/hina-kura49/ccbar">View on GitHub</a>
+        </div>
+        <p class="fineprint">Free &amp; open source · macOS 13+ · Apple Silicon &amp; Intel</p>
+      </div>
+      <div class="wrap">
+        <figure class="video-frame">
+          <video id="promo" src="ccbar.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="ccbar demo: usage in the menu bar, the menu, and a reset notification"></video>
+          <button class="sound" type="button" aria-pressed="false" aria-label="Turn sound on">Sound off</button>
+        </figure>
+      </div>
+    </section>
+
+    <section id="use" class="section">
+      <div class="wrap">
+        <p class="eyebrow">When you'll use it</p>
+        <h2>Know before you start, not halfway through.</h2>
+        <div class="cards">
+          <article class="card">
+            <div class="card-tag">Thursday evening</div>
+            <h3>Should I start that big refactor now?</h3>
+            <p>The menu bar says <code>7d 86%</code> and the limit resets Saturday morning. You plan the refactor for Saturday and spend tonight on reviews instead of getting cut off mid-change.</p>
+          </article>
+          <article class="card">
+            <div class="card-tag">Monday morning</div>
+            <h3>Pacing a task across the week</h3>
+            <p>A migration will take four days. A quick glance each morning tells you whether you are on pace, so you can spread the heavy sessions out instead of burning it all on day one.</p>
+          </article>
+          <article class="card">
+            <div class="card-tag">The moment it resets</div>
+            <h3>Back to work, right away</h3>
+            <p>You hit the limit and switched to something else. A notification tells you as soon as the 7-day limit resets, so you don't keep checking <code>/usage</code> to find out.</p>
+          </article>
+          <article class="card">
+            <div class="card-tag">Before a deadline</div>
+            <h3>Saving room for what matters</h3>
+            <p>A release is due Friday. Seeing your usage all the time helps you keep enough in reserve for the final fixes, and leave the nice-to-haves for next week.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">Features</p>
+        <h2>Small, quiet, and always there.</h2>
+        <div class="features">
+          <div class="feature">
+            <div class="f-icon" aria-hidden="true">7d</div>
+            <h3>Always visible</h3>
+            <p><code>7d 59%</code> sits in your menu bar. Click it for the reset time and how long until it resets.</p>
+          </div>
+          <div class="feature">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </div>
+            <h3>Reset notification</h3>
+            <p>A macOS notification tells you when your 7-day limit has reset.</p>
+          </div>
+          <div class="feature">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>No API calls, no tokens</h3>
+            <p>It only reads the data Claude Code already passes to its status line. Nothing leaves your Mac.</p>
+          </div>
+          <div class="feature">
+            <div class="f-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            </div>
+            <h3>Light as a feather</h3>
+            <p>A small Rust tool and a ~100-line Swift app. Launches at login, and you can turn that off.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap">
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps, no account.</h2>
+        <ol class="steps">
+          <li>
+            <span class="step-num">1</span>
+            <h3>Claude Code reports</h3>
+            <p>Each time Claude Code refreshes its status line, it passes your usage data to <code>ccbar</code>.</p>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <h3>ccbar saves it locally</h3>
+            <p>Only the rate limit values are kept, in a small file on your Mac.</p>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <h3>CCBar shows it</h3>
+            <p>The menu bar app reads that file every 30 seconds, updates the bar, and notifies you on reset.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="privacy" class="section alt">
+      <div class="wrap privacy">
+        <div>
+          <p class="eyebrow">Privacy</p>
+          <h2>Your data stays on your Mac.</h2>
+        </div>
+        <ul class="checks">
+          <li>Never calls an API.</li>
+          <li>Never reads OAuth tokens or the keychain.</li>
+          <li>Only the rate limit values are saved, locally.</li>
+          <li>Nothing is sent over the network.</li>
+          <li>Open source under the MIT license, so you can check every line.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="wrap narrow">
+        <p class="eyebrow">Install</p>
+        <h2>Up and running in two minutes.</h2>
+        <p class="note">Requires macOS 13 or later and a Claude Code plan that reports usage limits in the status line (Pro or Max).</p>
+
+        <ol class="install">
+          <li>
+            <h3>Download and unzip</h3>
+            <p><a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip">Download CCBar-macos-universal.zip</a> and double-click it to unzip. Move <strong>CCBar.app</strong> to your <strong>Applications</strong> folder.</p>
+          </li>
+          <li>
+            <h3>Open it (first time only)</h3>
+            <p>ccbar is free and not signed by Apple, so macOS warns that it can't verify the app. That's expected. To open it:</p>
+            <ul>
+              <li><strong>Right-click</strong> (or Control-click) CCBar.app, choose <strong>Open</strong>, then <strong>Open</strong> again; or</li>
+              <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to CCBar.</li>
+            </ul>
+            <p><code>7d --</code> appears in your menu bar. It adds itself to Login Items; uncheck <strong>Launch at Login</strong> in its menu to turn that off.</p>
+          </li>
+          <li>
+            <h3>Connect Claude Code</h3>
+            <p>Add this to <code>~/.claude/settings.json</code> (create the file if it doesn't exist):</p>
+            <pre><code>{
+  "statusLine": {
+    "type": "command",
+    "command": "/Applications/CCBar.app/Contents/MacOS/ccbar-cli tap"
+  }
+}</code></pre>
+            <p>If the file already has other settings, add just the <code>"statusLine"</code> part inside the outer braces.</p>
+            <p>The next time Claude Code refreshes its status line, your usage appears, for example <code>7d 41%</code>.</p>
+          </li>
+        </ol>
+
+        <details class="dev">
+          <summary>For developers: build from source</summary>
+          <pre><code>git clone https://github.com/hina-kura49/ccbar &amp;&amp; cd ccbar
+cargo install --path .        # the `ccbar` command
+./app/build.sh --install      # builds and launches /Applications/CCBar.app</code></pre>
+          <p>Then use <code>"command": "ccbar tap"</code> in <code>~/.claude/settings.json</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="faq" class="section alt">
+      <div class="wrap narrow">
+        <p class="eyebrow">FAQ</p>
+        <h2>Questions</h2>
+        <div class="faq">
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. ccbar is free and open source under the MIT license.</p>
+          </details>
+          <details>
+            <summary>Why does macOS say it can't verify the app?</summary>
+            <p>Signing an app with Apple costs a yearly fee, and ccbar is a small free project, so it isn't signed. Open it once with right-click → Open or with Open Anyway in Privacy &amp; Security. The full source is on GitHub if you'd rather build it yourself.</p>
+          </details>
+          <details>
+            <summary>The menu bar shows <code>7d --</code>.</summary>
+            <p>Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may also drop out for a while.</p>
+          </details>
+          <details>
+            <summary>The value looks old.</summary>
+            <p>Values are updated only while Claude Code is running. Click the menu bar item and check <strong>Updated</strong>.</p>
+          </details>
+          <details>
+            <summary>I already use a custom status line.</summary>
+            <p>The setting above replaces it. To keep yours, have your own script pass the same JSON to <code>ccbar-cli tap</code> on stdin.</p>
+          </details>
+          <details>
+            <summary>Why only the 7-day limit, not the 5-hour window?</summary>
+            <p>The status line often doesn't include the 5-hour window, so ccbar focuses on the 7-day limit, which matters most for planning your week.</p>
+          </details>
+          <details>
+            <summary>Linux or Windows?</summary>
+            <p>Only macOS is supported, because the menu bar app uses AppKit.</p>
+          </details>
+          <details>
+            <summary>How do I uninstall it?</summary>
+            <p>Choose <strong>Quit CCBar</strong> from its menu, delete <code>/Applications/CCBar.app</code> and <code>~/Library/Caches/ccbar</code>, and remove the <code>statusLine</code> entry from <code>~/.claude/settings.json</code>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section final">
+      <div class="wrap hero-inner">
+        <img src="icon.png" alt="" width="72" height="72">
+        <h2>Keep your limit in sight.</h2>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip">Download for macOS</a>
+          <a class="btn btn-secondary" href="https://github.com/hina-kura49/ccbar">View on GitHub</a>
+        </div>
+        <p class="fineprint">Free &amp; open source · macOS 13+</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>Not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+      <p class="footer-links">
+        <a href="https://github.com/hina-kura49/ccbar">GitHub</a>
+        <a href="https://hina-kura49.github.io/portfolio/">Made by Kurashina Hinata</a>
+        <a href="https://x.com/hkurashina49">X</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var v = document.getElementById('promo');
+      var b = document.querySelector('.sound');
+      b.addEventListener('click', function () {
+        v.muted = !v.muted;
+        if (!v.muted) v.play();
+        b.textContent = v.muted ? 'Sound off' : 'Sound on';
+        b.setAttribute('aria-pressed', String(!v.muted));
+        b.setAttribute('aria-label', v.muted ? 'Turn sound on' : 'Turn sound off');
+      });
+    })();
+  </script>
+</body>
+</html>
