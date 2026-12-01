@@ -7,9 +7,16 @@ on:
 permissions:
   contents: write
 
+# Signing is optional. Without these secrets the build is ad-hoc signed, exactly as before.
+#   MACOS_CERT_P12_BASE64, MACOS_CERT_PASSWORD, KEYCHAIN_PASSWORD   Developer ID Application certificate
+#   NOTARY_KEY_ID, NOTARY_ISSUER_ID, NOTARY_KEY_P8_BASE64           App Store Connect API key for notarytool
+# See DEVELOPMENT.md ("Signing and notarization").
 jobs:
   release:
     runs-on: macos-latest
+    env:
+      SIGNING: ${{ secrets.MACOS_CERT_P12_BASE64 != '' && secrets.MACOS_CERT_PASSWORD != '' && secrets.KEYCHAIN_PASSWORD != '' }}
+      NOTARY: ${{ secrets.NOTARY_KEY_ID != '' && secrets.NOTARY_ISSUER_ID != '' && secrets.NOTARY_KEY_P8_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -21,16 +28,51 @@ jobs:
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
           test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME != Cargo.toml $version"; exit 1; }
 
+      - name: Import the Developer ID certificate
+        if: env.SIGNING == 'true'
+        env:
+          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: ./scripts/signing/import-cert.sh
+
+      # SIGN_IDENTITY comes from the import step; without it build.sh signs ad-hoc.
       - name: Build universal CCBar.app and ccbar
         run: ./app/build.sh --universal
 
-      - name: Package
+      - name: Stage
         run: |
           set -euo pipefail
           lipo -info target/universal/ccbar target/CCBar.app/Contents/MacOS/CCBar
           mkdir -p dist/CCBar
           cp -R target/CCBar.app dist/CCBar/
           cp target/universal/ccbar .github/release/INSTALL.txt LICENSE dist/CCBar/
+
+      # One submission covers the app and the standalone CLI (the same signed binary goes in the tar.gz).
+      # A bare binary can't be stapled; Gatekeeper looks its ticket up online.
+      - name: Notarize and staple
+        if: env.SIGNING == 'true' && env.NOTARY == 'true'
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8_BASE64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          ditto -c -k --keepParent dist/CCBar "$RUNNER_TEMP/notarize.zip"
+          ./scripts/signing/notarize.sh "$RUNNER_TEMP/notarize.zip"
+          xcrun stapler staple dist/CCBar/CCBar.app
+          xcrun stapler validate dist/CCBar/CCBar.app
+          spctl -a -vv -t exec dist/CCBar/CCBar.app 2>&1 | tee /dev/stderr | grep -q "source=Notarized Developer ID"
+          echo "NOTARIZED=true" >> "$GITHUB_ENV"
+
+      - name: Show the signature
+        run: |
+          codesign -dv --verbose=2 dist/CCBar/CCBar.app 2>&1 | grep -E "Authority|TeamIdentifier|Timestamp|flags" || true
+          codesign -dv --verbose=2 dist/CCBar/ccbar 2>&1 | grep -E "Authority|Identifier|flags" || true
+
+      - name: Package
+        run: |
+          set -euo pipefail
           (cd dist && ditto -c -k --keepParent CCBar CCBar-macos-universal.zip)
           mkdir -p dist/tar
           cp target/universal/ccbar LICENSE THIRD_PARTY_NOTICES.md dist/tar/
@@ -52,7 +94,11 @@ jobs:
             echo "- **CCBar-macos-universal.zip**: the menu bar app (Apple Silicon and Intel). See INSTALL.txt inside."
             echo "- **ccbar-macos-universal.tar.gz**: the command-line tool only."
             echo
-            echo "The app is not signed by Apple. On first launch, right-click it and choose **Open**, or use **System Settings > Privacy & Security > Open Anyway**."
+            if [ "${NOTARIZED:-}" = true ]; then
+              echo "The app and the CLI are signed with a Developer ID and notarized by Apple."
+            else
+              echo "The app is not signed by Apple. On first launch, right-click it and choose **Open**, or use **System Settings > Privacy & Security > Open Anyway**."
+            fi
             echo "Install guide: https://hina-kura49.github.io/ccbar/#install"
           } > dist/notes.md
         env:
