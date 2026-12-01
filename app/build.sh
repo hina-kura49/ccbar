@@ -3,10 +3,15 @@
 #   ./app/build.sh              build target/CCBar.app for this Mac
 #   ./app/build.sh --universal  build a universal (Apple Silicon + Intel) target/CCBar.app
 #   ./app/build.sh --install    build, copy to /Applications/CCBar.app and launch it
+# Ad-hoc signed by default. With SIGN_IDENTITY="Developer ID Application: …" (or its SHA-1) the CLI and the
+# app are signed with the hardened runtime and a secure timestamp, ready for notarization (DEVELOPMENT.md).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/target/CCBar.app"
 mode="${1:-}"
+identity="${SIGN_IDENTITY:--}"
+if [[ "$identity" == "-" ]]; then timestamp=--timestamp=none; else timestamp=--timestamp; fi
+sign() { codesign --force --options runtime "$timestamp" --sign "$identity" "$@"; }
 
 rm -rf "$out"
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
@@ -23,7 +28,7 @@ if [[ "$mode" == "--universal" ]]; then
   lipo -create -output "$root/target/universal/ccbar" \
     "$root/target/aarch64-apple-darwin/release/ccbar" \
     "$root/target/x86_64-apple-darwin/release/ccbar"
-  codesign --force --sign - "$root/target/universal/ccbar"
+  sign --identifier com.github.hina-kura49.ccbar.cli "$root/target/universal/ccbar"
   cp "$root/target/universal/ccbar" "$out/Contents/MacOS/ccbar-cli"
   swiftc -O -target arm64-apple-macos13 -o "$root/target/CCBar-arm64" "$root/app/main.swift"
   swiftc -O -target x86_64-apple-macos13 -o "$root/target/CCBar-x86_64" "$root/app/main.swift"
@@ -33,7 +38,10 @@ else
   cp "$root/target/release/ccbar" "$out/Contents/MacOS/ccbar-cli"
   swiftc -O -o "$out/Contents/MacOS/CCBar" "$root/app/main.swift"
 fi
-codesign --force --deep --sign - "$out" >/dev/null
+# Sign inside-out: the bundled CLI first, then the app (no --deep, so each part gets its own signature).
+sign --identifier com.github.hina-kura49.ccbar.cli "$out/Contents/MacOS/ccbar-cli"
+sign "$out"
+codesign --verify --deep --strict "$out"
 echo "Built: $out"
 
 if [[ "$mode" == "--install" ]]; then

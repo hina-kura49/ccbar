@@ -33,7 +33,30 @@ cargo install --path .         # install the `ccbar` command to ~/.cargo/bin
 ./app/build.sh --install       # build, copy to /Applications/CCBar.app and launch it
 ```
 
-The app is ad-hoc signed (`codesign -s -`) and not notarized.
+Local builds are ad-hoc signed (`codesign -s -`) with the hardened runtime and not notarized.
+
+## Signing and notarization
+
+Releases are ad-hoc signed until the repository has these Actions secrets; with them, the release workflow
+signs with a Developer ID, notarizes and staples. Without them every signing step is skipped.
+
+| Secret | What it is |
+| --- | --- |
+| `MACOS_CERT_P12_BASE64` | *Developer ID Application* certificate + private key (.p12), base64-encoded |
+| `MACOS_CERT_PASSWORD` | Password of the .p12 |
+| `KEYCHAIN_PASSWORD` | Any random string for the temporary keychain on the runner |
+| `NOTARY_KEY_ID` / `NOTARY_ISSUER_ID` | App Store Connect API key ID and issuer ID |
+| `NOTARY_KEY_P8_BASE64` | `AuthKey_<id>.p8`, base64-encoded |
+
+- `scripts/signing/import-cert.sh` imports the certificate and exports `SIGN_IDENTITY`.
+- `app/build.sh` signs inside-out with `codesign --options runtime --timestamp`: `ccbar-cli` and the
+  standalone `ccbar` (identifier `com.github.hina-kura49.ccbar.cli`), then `CCBar.app`. No entitlements are
+  needed (the app only starts its own CLI and registers itself as a login item).
+- `scripts/signing/notarize.sh` submits one zip with the app and the CLI (`xcrun notarytool submit --wait`),
+  then the workflow staples CCBar.app and requires `spctl -a -vv` to report `source=Notarized Developer ID`.
+
+Locally: `SIGN_IDENTITY="Developer ID Application: …" ./app/build.sh --universal`.
+Check a release with `spctl -a -vv -t exec /Applications/CCBar.app` and `xcrun stapler validate /Applications/CCBar.app`.
 
 ## Checks
 
