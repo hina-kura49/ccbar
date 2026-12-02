@@ -181,12 +181,8 @@
             <p><a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip">Download CCBar-macos-universal.zip</a> and double-click it to unzip. Move <strong>CCBar.app</strong> to your <strong>Applications</strong> folder.</p>
           </li>
           <li>
-            <h3>Open it (first time only)</h3>
-            <p>ccbar is free and not signed by Apple, so macOS warns that it can't verify the app. That's expected. To open it:</p>
-            <ul>
-              <li><strong>Right-click</strong> (or Control-click) CCBar.app, choose <strong>Open</strong>, then <strong>Open</strong> again; or</li>
-              <li>Open <strong>System Settings → Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong> next to CCBar.</li>
-            </ul>
+            <h3>Open it</h3>
+            <p>Double-click CCBar.app. The first time, macOS asks you to confirm opening an app downloaded from the internet; click <strong>Open</strong>.</p>
             <p><code>7d --</code> appears in your menu bar. It adds itself to Login Items; uncheck <strong>Launch at Login</strong> in its menu to turn that off.</p>
           </li>
           <li>
@@ -223,8 +219,8 @@ cargo install --path .        # the `ccbar` command
             <p>Yes. ccbar is free and open source under the MIT license.</p>
           </details>
           <details>
-            <summary>Why does macOS say it can't verify the app?</summary>
-            <p>Signing an app with Apple costs a yearly fee, and ccbar is a small free project, so it isn't signed. Open it once with right-click → Open or with Open Anyway in Privacy &amp; Security. The full source is on GitHub if you'd rather build it yourself.</p>
+            <summary>Is the app signed?</summary>
+            <p>Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is on GitHub if you'd rather build it yourself.</p>
           </details>
           <details>
             <summary>The menu bar shows <code>7d --</code>.</summary>
