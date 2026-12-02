@@ -38,7 +38,7 @@ You need macOS 13 or later and a Claude Code plan that reports usage limits in t
 ## Install
 
 1. **Unzip and move.** Double-click the zip, then move **CCBar.app** to your **Applications** folder.
-2. **Open it (first time only).** ccbar is free and not signed by Apple, so macOS warns that it can't verify the app. Either right-click CCBar.app and choose **Open**, then **Open** again, or go to **System Settings → Privacy & Security** and click **Open Anyway** next to CCBar. `7d --` appears in your menu bar.
+2. **Open it.** Double-click CCBar.app. The first time, macOS asks you to confirm opening an app downloaded from the internet; click **Open**. `7d --` appears in your menu bar.
 3. **Connect Claude Code.** Add this to `~/.claude/settings.json` (create the file if it doesn't exist):
 
    ```json
@@ -70,7 +70,7 @@ Click the menu bar item to see:
 
 ## FAQ
 
-- **macOS says it can't verify the app.** That's expected for an unsigned free app. Open it once with right-click → **Open**, or **Open Anyway** in **System Settings → Privacy & Security**.
+- **Is the app signed?** Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is here if you'd rather build it yourself.
 - **The menu bar shows `7d --`.** Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
 - **The value looks old.** Values are updated only while Claude Code is running. Check **Updated** in the menu.
 - **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.

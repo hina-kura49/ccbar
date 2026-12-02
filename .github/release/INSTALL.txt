@@ -3,12 +3,9 @@ https://hina-kura49.github.io/ccbar/
 
 1. Move CCBar.app to your Applications folder.
 
-2. Open it. CCBar is free and open source but not signed by Apple, so the
-   first time macOS says it cannot verify the app. To open it anyway:
-     - Right-click (or Control-click) CCBar.app and choose Open, then Open; or
-     - Open System Settings > Privacy & Security, scroll down and click
-       "Open Anyway" next to CCBar, then confirm.
-   You only need to do this once. "7d --" appears in the menu bar.
+2. Open it. CCBar is signed with a Developer ID and notarized by Apple. The
+   first time, macOS asks you to confirm opening an app downloaded from the
+   internet; click Open. "7d --" appears in the menu bar.
 
 3. Tell Claude Code to send its status line to CCBar. Add this to
    ~/.claude/settings.json (create the file if it does not exist):
