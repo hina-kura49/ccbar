@@ -17,6 +17,11 @@ Claude Code ──(status line JSON on stdin)──▶ ccbar tap ──▶ ~/Lib
 | --- | --- |
 | `ccbar tap` | Reads the status line JSON from stdin, extracts `rate_limits`, and saves it to `~/Library/Caches/ccbar/state.json`. Prints the status line text (for example `7d 41%`) |
 | `ccbar show` | Builds the menu bar text from the saved values and the current time, and sends the reset notification (recorded in `notified.json`). `CCBar.app` runs it every 30 seconds |
+| `ccbar live on\|off\|status` | Turns live mode on or off (saved in `config.json`) and prints its state as JSON. Turning it on checks right away |
+| `ccbar fetch` | Asks the usage endpoint once and prints the 7-day window as JSON (never the token) |
+| `ccbar doctor` | Prints what the setup guide needs as JSON: whether the status line points to ccbar, when it last sent input, and the live mode state |
+
+In live mode, `ccbar show` also asks `https://api.anthropic.com/api/oauth/usage` at most every 5 minutes (`LIVE_INTERVAL_SECS`), using the access token Claude Code keeps in the keychain item `Claude Code-credentials`. The token goes to curl on stdin, never on the command line, and is never refreshed by ccbar (refreshing would rotate it and could sign Claude Code out). The outcome is saved in `live.json`.
 
 A reset notification is sent only when usage was 50% or more, the reset happened within the last 10 minutes, and that reset has not been notified yet. Notifications use the built-in `osascript`.
 
