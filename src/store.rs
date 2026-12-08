@@ -92,3 +92,16 @@ pub fn notify(title: &str, message: &str) {
         .stderr(Stdio::null())
         .status();
 }
+
+/// The `statusLine.command` from Claude Code's user settings, if any.
+pub fn claude_statusline_command() -> Option<String> {
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let f = fs::File::open(home.join(".claude/settings.json")).ok()?;
+    let mut buf = Vec::new();
+    f.take(MAX_BYTES).read_to_end(&mut buf).ok()?;
+    let v: serde_json::Value = serde_json::from_slice(&buf).ok()?;
+    v.get("statusLine")?
+        .get("command")?
+        .as_str()
+        .map(str::to_string)
+}

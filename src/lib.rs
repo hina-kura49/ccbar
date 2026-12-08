@@ -5,6 +5,7 @@
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 
+pub mod live;
 pub mod store;
 
 // ---- Tunables ----
@@ -19,6 +20,10 @@ pub const WRITE_SKIP_SECS: u64 = 60;
 /// (cloud sessions, Remote Control server mode) still use the same limit. Usage within a
 /// window only grows, so an old value is a lower bound.
 pub const STALE_SECS: u64 = 3 * 3600;
+/// Reset times within this many seconds are treated as the same reset.
+pub const SAME_RESET_SECS: u64 = 120;
+/// In live mode, ask the usage endpoint at most this often (it is rate limited).
+pub const LIVE_INTERVAL_SECS: u64 = 5 * 60;
 
 // ---- Types ----
 
@@ -44,7 +49,27 @@ pub struct Window {
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
 pub struct State {
     pub seven_day: Option<Window>,
+    /// Last update from any source (status line or live mode).
     pub updated_at: u64,
+    /// Last time the status line sent input (0 if never). Used by the setup guide.
+    #[serde(default)]
+    pub tapped_at: u64,
+}
+
+/// Saved as config.json. Live mode is off unless the user turns it on.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+pub struct Config {
+    #[serde(default)]
+    pub live: bool,
+}
+
+/// Saved as live.json: the outcome of the last live request.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+pub struct LiveStatus {
+    pub last_attempt: u64,
+    pub last_ok: u64,
+    /// Error code of the last attempt (`expired`, `no-credentials`, `request-failed`).
+    pub error: Option<String>,
 }
 
 /// Saved as notified.json.
@@ -61,7 +86,39 @@ pub fn merge(mut state: State, input: &StatusInput, now: u64) -> State {
         state.seven_day = Some(w);
     }
     state.updated_at = now;
+    state.tapped_at = now;
     state
+}
+
+/// Whether live mode should ask the usage endpoint now.
+pub fn live_due(config: &Config, status: &LiveStatus, now: u64) -> bool {
+    config.live && now.saturating_sub(status.last_attempt) >= LIVE_INTERVAL_SECS
+}
+
+/// Apply a successful live result. The endpoint reports the whole account, so it
+/// replaces the saved window.
+pub fn apply_live(mut state: State, w: Option<Window>, now: u64) -> State {
+    if w.is_some() {
+        state.seven_day = w;
+    }
+    state.updated_at = now;
+    state
+}
+
+/// The menu line describing live mode, or `None` when it is off.
+pub fn live_line(config: &Config, status: &LiveStatus, now: u64) -> Option<String> {
+    if !config.live {
+        return None;
+    }
+    Some(match status.error.as_deref() {
+        None if status.last_ok > 0 => {
+            format!("Live  on, checked {}", ago_text(status.last_ok, now))
+        }
+        None => "Live  on, checking\u{2026}".to_string(),
+        Some("expired") => "Live  paused: open Claude Code to refresh its sign-in".to_string(),
+        Some("no-credentials") => "Live  paused: Claude Code sign-in not found".to_string(),
+        Some(_) => "Live  paused: can't reach the usage service".to_string(),
+    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -120,7 +177,9 @@ pub fn notify_decision(
     let Some(w) = w else {
         return NotifyDecision::Nothing;
     };
-    if now < w.resets_at || notified == Some(w.resets_at) {
+    // The status line and live mode may report the same reset a few seconds apart
+    let same_reset = notified.is_some_and(|n| n.abs_diff(w.resets_at) <= SAME_RESET_SECS);
+    if now < w.resets_at || same_reset {
         return NotifyDecision::Nothing;
     }
     let high_enough = w.used_percentage >= NOTIFY_THRESHOLD_PERCENT
@@ -198,7 +257,7 @@ pub fn ago_text(updated_at: u64, now: u64) -> String {
 
 /// Full output for the menu bar app: the first line is the bar text, and the lines
 /// after `---` are the menu items.
-pub fn render(state: &State, now: u64) -> String {
+pub fn render(state: &State, live: Option<String>, now: u64) -> String {
     let mut out = format!(
         "{}\n---\n{}\nUpdated  {}\n",
         bar_line(state, now),
@@ -210,6 +269,10 @@ pub fn render(state: &State, now: u64) -> String {
         Display::AtLeast(_)
     ) {
         out.push_str("May be higher: cloud and Remote Control sessions don't report usage\n");
+    }
+    if let Some(line) = live {
+        out.push_str(&line);
+        out.push('\n');
     }
     out
 }
@@ -246,6 +309,7 @@ mod tests {
         let old = State {
             seven_day: Some(w(40.0, 9)),
             updated_at: 1,
+            ..Default::default()
         };
         // An input without the 7-day window (5-hour only) keeps the previous 7-day window
         let input: StatusInput = serde_json::from_str(
@@ -267,6 +331,7 @@ mod tests {
         let old = State {
             seven_day: Some(w(10.0, 5)),
             updated_at: 1,
+            ..Default::default()
         };
         let input: StatusInput = serde_json::from_str("{}").unwrap();
         let s = merge(old, &input, 50);
@@ -301,6 +366,11 @@ mod tests {
             notify_decision(win, Some(1000), 900, 1000),
             NotifyDecision::Nothing
         );
+        // The same reset reported a second apart is not notified twice
+        assert_eq!(
+            notify_decision(win, Some(999), 900, 1000),
+            NotifyDecision::Nothing
+        );
         // A different reset notifies again
         assert_eq!(
             notify_decision(win, Some(500), 900, 1000),
@@ -328,6 +398,7 @@ mod tests {
         let s = State {
             seven_day: Some(w(41.0, 2000)),
             updated_at: 1,
+            ..Default::default()
         };
         assert_eq!(bar_line(&s, 1000), "7d 41%");
         assert_eq!(bar_line(&s, 2000), "7d 0%");
@@ -338,20 +409,24 @@ mod tests {
         let a = State {
             seven_day: Some(w(10.0, 5)),
             updated_at: 100,
+            ..Default::default()
         };
         let same = State {
             seven_day: a.seven_day,
             updated_at: 130,
+            ..Default::default()
         };
         assert!(!needs_write(&a, &same));
         let later = State {
             seven_day: a.seven_day,
             updated_at: 160,
+            ..Default::default()
         };
         assert!(needs_write(&a, &later));
         let changed = State {
             seven_day: Some(w(11.0, 5)),
             updated_at: 101,
+            ..Default::default()
         };
         assert!(needs_write(&a, &changed));
     }
@@ -385,13 +460,14 @@ mod tests {
         let s = State {
             seven_day: win,
             updated_at: 1000,
+            ..Default::default()
         };
         let now = 1000 + STALE_SECS;
         assert_eq!(bar_line(&s, now), "7d \u{2265}41%");
-        let out = render(&s, now);
+        let out = render(&s, None, now);
         assert!(out.contains("Updated  3h ago"));
         assert!(out.contains("May be higher"));
-        assert!(!render(&s, 1000).contains("May be higher"));
+        assert!(!render(&s, None, 1000).contains("May be higher"));
     }
 
     #[test]
@@ -416,5 +492,61 @@ mod tests {
         assert_eq!(ago_text(100, 100 + 12 * 60), "12m ago");
         assert_eq!(ago_text(100, 100 + 3 * 3600 + 59), "3h ago");
         assert_eq!(ago_text(100, 100 + 2 * 86400), "2d ago");
+    }
+
+    #[test]
+    fn live_rules() {
+        let on = Config { live: true };
+        let off = Config::default();
+        let fresh = LiveStatus::default();
+        assert!(live_due(&on, &fresh, 1000));
+        assert!(!live_due(&off, &fresh, 1000));
+        let tried = LiveStatus {
+            last_attempt: 1000,
+            ..Default::default()
+        };
+        assert!(!live_due(&on, &tried, 1000 + LIVE_INTERVAL_SECS - 1));
+        assert!(live_due(&on, &tried, 1000 + LIVE_INTERVAL_SECS));
+
+        // A live result replaces the window but keeps the tap time
+        let old = State {
+            seven_day: Some(w(10.0, 5000)),
+            updated_at: 1,
+            tapped_at: 1,
+        };
+        let s = apply_live(old.clone(), Some(w(40.0, 5000)), 900);
+        assert_eq!(s.seven_day, Some(w(40.0, 5000)));
+        assert_eq!((s.updated_at, s.tapped_at), (900, 1));
+        // No 7-day window in the response: keep the old one
+        assert_eq!(apply_live(old, None, 900).seven_day, Some(w(10.0, 5000)));
+    }
+
+    #[test]
+    fn live_menu_line() {
+        let on = Config { live: true };
+        assert_eq!(
+            live_line(&Config::default(), &LiveStatus::default(), 0),
+            None
+        );
+        let ok = LiveStatus {
+            last_attempt: 100,
+            last_ok: 100,
+            error: None,
+        };
+        assert_eq!(
+            live_line(&on, &ok, 100 + 120).as_deref(),
+            Some("Live  on, checked 2m ago")
+        );
+        let expired = LiveStatus {
+            error: Some("expired".into()),
+            ..ok
+        };
+        assert!(
+            live_line(&on, &expired, 0)
+                .unwrap()
+                .contains("open Claude Code")
+        );
+        let s = State::default();
+        assert!(render(&s, Some("Live  x".into()), 0).ends_with("Live  x\n"));
     }
 }

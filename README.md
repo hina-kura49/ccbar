@@ -26,7 +26,8 @@ A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage yo
 
 - **Always visible**: `7d 59%` sits in the menu bar. Click it for the reset time and how long until it resets.
 - **Reset notification**: a macOS notification tells you when your 7-day limit has reset.
-- **No API calls, no tokens**: it only reads the data Claude Code already passes to its status line.
+- **Private by default**: out of the box it only reads the data Claude Code already passes to its status line. No API calls, no tokens.
+- **Live usage (optional)**: turn it on to count cloud and Remote Control sessions too.
 - **Small and quiet**: launches at login (you can turn that off) and stays out of your way.
 
 ## Download
@@ -60,20 +61,30 @@ Click the menu bar item to see:
 
 - the usage, the reset time, and how long until it resets
 - **Updated**: how long ago Claude Code last sent values
-- **Refresh Now** (⌘R), **Launch at Login**, **Quit CCBar** (⌘Q)
+- **Refresh Now** (⌘R), **Live Usage (All Sessions)**, **Launch at Login**, **Setup Guide…**, **Quit CCBar** (⌘Q)
+
+On first launch, CCBar opens a short **setup guide** that shows the setting to copy, tells you when Claude Code has connected, and explains live usage before you turn it on.
+
+### Live usage (optional)
+
+Cloud sessions and sessions started by `claude remote-control` don't run the status line. With **Live Usage** on, CCBar asks Claude for your account's usage every 5 minutes, so those sessions count right away.
+
+- It reuses the sign-in Claude Code saved in your keychain (`Claude Code-credentials`). It never refreshes or changes it; if it has expired, CCBar waits until Claude Code refreshes it.
+- The first time, macOS may ask whether `security` can use that keychain item. Click **Allow** or **Always Allow**.
+- It uses an endpoint Claude Code itself uses but that isn't publicly documented, so it may stop working after an update. CCBar then falls back to the status line.
 
 ## Privacy
 
-- ccbar never calls an API and never reads OAuth tokens or the keychain.
-- The only input is the data Claude Code passes to its status line. Only the rate limit values are saved, on your Mac.
-- Nothing is sent over the network.
+- By default, ccbar never calls an API and never reads OAuth tokens or the keychain. The only input is the data Claude Code passes to its status line, and nothing is sent over the network.
+- Only when you turn on **Live Usage**, ccbar reads Claude Code's access token from your keychain and sends it to Anthropic (`api.anthropic.com`) to ask for your usage. The token is passed to curl on stdin, never saved by ccbar, and never sent anywhere else.
+- Only the rate limit values are saved, on your Mac.
 
 ## FAQ
 
 - **Is the app signed?** Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is here if you'd rather build it yourself.
 - **The menu bar shows `7d --`.** Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
 - **The value looks old.** Values are updated only while Claude Code is running in a terminal on this Mac. Check **Updated** in the menu. After 3 hours without an update, the bar shows `7d ≥41%`: usage may be higher, because the limit is shared across sessions.
-- **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. ccbar still notifies you when the limit resets.
+- **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. Turn on **Live Usage** to count them right away.
 - **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.
 - **Why not the 5-hour window?** The status line often doesn't include it.
 - **Linux / Windows?** Only macOS is supported, because the menu bar app uses AppKit.
