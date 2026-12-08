@@ -59,7 +59,7 @@ CCBar adds itself to your login items on first launch. To turn that off, uncheck
 Click the menu bar item to see:
 
 - the usage, the reset time, and how long until it resets
-- **Updated**: when Claude Code last sent values
+- **Updated**: how long ago Claude Code last sent values
 - **Refresh Now** (⌘R), **Launch at Login**, **Quit CCBar** (⌘Q)
 
 ## Privacy
@@ -72,7 +72,8 @@ Click the menu bar item to see:
 
 - **Is the app signed?** Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is here if you'd rather build it yourself.
 - **The menu bar shows `7d --`.** Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
-- **The value looks old.** Values are updated only while Claude Code is running. Check **Updated** in the menu.
+- **The value looks old.** Values are updated only while Claude Code is running in a terminal on this Mac. Check **Updated** in the menu. After 3 hours without an update, the bar shows `7d ≥41%`: usage may be higher, because the limit is shared across sessions.
+- **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. ccbar still notifies you when the limit resets.
 - **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.
 - **Why not the 5-hour window?** The status line often doesn't include it.
 - **Linux / Windows?** Only macOS is supported, because the menu bar app uses AppKit.

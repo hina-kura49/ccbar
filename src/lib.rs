@@ -15,6 +15,10 @@ pub const NOTIFY_THRESHOLD_PERCENT: f64 = 50.0;
 pub const NOTIFY_MAX_DELAY_SECS: u64 = 10 * 60;
 /// If the window is unchanged, skip rewriting state.json within this many seconds.
 pub const WRITE_SKIP_SECS: u64 = 60;
+/// Values older than this may be behind: sessions that do not run the status line
+/// (cloud sessions, Remote Control server mode) still use the same limit. Usage within a
+/// window only grows, so an old value is a lower bound.
+pub const STALE_SECS: u64 = 3 * 3600;
 
 // ---- Types ----
 
@@ -65,13 +69,21 @@ pub enum Display {
     Unknown,
     Recovered,
     Used(u32),
+    /// The value is old, so actual usage may be higher.
+    AtLeast(u32),
 }
 
-/// Decide what to display from the window and the current time.
-pub fn window_display(w: Option<Window>, now: u64) -> Display {
+/// Whether the saved values are old enough that usage may have grown elsewhere.
+pub fn is_stale(updated_at: u64, now: u64) -> bool {
+    updated_at != 0 && now.saturating_sub(updated_at) >= STALE_SECS
+}
+
+/// Decide what to display from the window, when it was last updated and the current time.
+pub fn window_display(w: Option<Window>, updated_at: u64, now: u64) -> Display {
     match w {
         None => Display::Unknown,
         Some(w) if now >= w.resets_at => Display::Recovered,
+        Some(w) if is_stale(updated_at, now) => Display::AtLeast(w.used_percentage.round() as u32),
         Some(w) => Display::Used(w.used_percentage.round() as u32),
     }
 }
@@ -81,6 +93,7 @@ pub fn percent_text(d: &Display) -> String {
         Display::Unknown => "--".to_string(),
         Display::Recovered => "0%".to_string(),
         Display::Used(p) => format!("{p}%"),
+        Display::AtLeast(p) => format!("≥{p}%"),
     }
 }
 
@@ -95,14 +108,23 @@ pub enum NotifyDecision {
 }
 
 /// Decide whether the reset of this window should be notified.
-pub fn notify_decision(w: Option<Window>, notified: Option<u64>, now: u64) -> NotifyDecision {
+///
+/// If the last update came long before the reset, the saved usage may be far below the
+/// real one, so the threshold is skipped.
+pub fn notify_decision(
+    w: Option<Window>,
+    notified: Option<u64>,
+    updated_at: u64,
+    now: u64,
+) -> NotifyDecision {
     let Some(w) = w else {
         return NotifyDecision::Nothing;
     };
     if now < w.resets_at || notified == Some(w.resets_at) {
         return NotifyDecision::Nothing;
     }
-    let high_enough = w.used_percentage >= NOTIFY_THRESHOLD_PERCENT;
+    let high_enough = w.used_percentage >= NOTIFY_THRESHOLD_PERCENT
+        || w.resets_at.saturating_sub(updated_at) >= STALE_SECS;
     let fresh = now - w.resets_at <= NOTIFY_MAX_DELAY_SECS;
     if high_enough && fresh {
         NotifyDecision::Notify
@@ -138,14 +160,17 @@ pub fn reset_time_text(resets_at: u64, now: u64) -> String {
 
 /// The text shown in the menu bar.
 pub fn bar_line(state: &State, now: u64) -> String {
-    format!("7d {}", percent_text(&window_display(state.seven_day, now)))
+    format!(
+        "7d {}",
+        percent_text(&window_display(state.seven_day, state.updated_at, now))
+    )
 }
 
-fn window_row(label: &str, w: Option<Window>, now: u64) -> String {
-    let d = window_display(w, now);
+fn window_row(label: &str, w: Option<Window>, updated_at: u64, now: u64) -> String {
+    let d = window_display(w, updated_at, now);
     let pct = percent_text(&d);
     match (d, w) {
-        (Display::Used(_), Some(w)) => {
+        (Display::Used(_) | Display::AtLeast(_), Some(w)) => {
             format!(
                 "{label}  {pct}  resets {} (in {})",
                 reset_time_text(w.resets_at, now),
@@ -157,26 +182,36 @@ fn window_row(label: &str, w: Option<Window>, now: u64) -> String {
     }
 }
 
+/// How long ago the values were updated: `just now`, `12m ago`, `3h ago`, `2d ago`.
+pub fn ago_text(updated_at: u64, now: u64) -> String {
+    if updated_at == 0 {
+        return "--".to_string();
+    }
+    let mins = now.saturating_sub(updated_at) / 60;
+    match mins {
+        0 => "just now".to_string(),
+        m if m < 60 => format!("{m}m ago"),
+        m if m < 1440 => format!("{}h ago", m / 60),
+        m => format!("{}d ago", m / 1440),
+    }
+}
+
 /// Full output for the menu bar app: the first line is the bar text, and the lines
 /// after `---` are the menu items.
 pub fn render(state: &State, now: u64) -> String {
-    let updated = if state.updated_at == 0 {
-        "--".to_string()
-    } else {
-        Timestamp::from_second(state.updated_at as i64)
-            .map(|t| {
-                t.to_zoned_datetime(TimeZone::system())
-                    .strftime("%H:%M")
-                    .to_string()
-            })
-            .unwrap_or_else(|_| "--".to_string())
-    };
-    format!(
+    let mut out = format!(
         "{}\n---\n{}\nUpdated  {}\n",
         bar_line(state, now),
-        window_row("7-day", state.seven_day, now),
-        updated
-    )
+        window_row("7-day", state.seven_day, state.updated_at, now),
+        ago_text(state.updated_at, now)
+    );
+    if matches!(
+        window_display(state.seven_day, state.updated_at, now),
+        Display::AtLeast(_)
+    ) {
+        out.push_str("May be higher: cloud and Remote Control sessions don't report usage\n");
+    }
+    out
 }
 
 /// Whether state.json needs rewriting: not if the window is unchanged and it was written recently.
@@ -199,11 +234,11 @@ mod tests {
     #[test]
     fn display_boundaries() {
         let win = Some(w(23.4, 1000));
-        assert_eq!(window_display(None, 0), Display::Unknown);
-        assert_eq!(window_display(win, 999), Display::Used(23));
-        assert_eq!(window_display(win, 1000), Display::Recovered);
-        assert_eq!(window_display(win, 1001), Display::Recovered);
-        assert_eq!(window_display(Some(w(22.5, 1000)), 0), Display::Used(23));
+        assert_eq!(window_display(None, 0, 0), Display::Unknown);
+        assert_eq!(window_display(win, 0, 999), Display::Used(23));
+        assert_eq!(window_display(win, 0, 1000), Display::Recovered);
+        assert_eq!(window_display(win, 0, 1001), Display::Recovered);
+        assert_eq!(window_display(Some(w(22.5, 1000)), 0, 0), Display::Used(23));
     }
 
     #[test]
@@ -243,33 +278,48 @@ mod tests {
     fn notify_rules() {
         let win = Some(w(60.0, 1000));
         // Not reset yet
-        assert_eq!(notify_decision(win, None, 999), NotifyDecision::Nothing);
+        assert_eq!(
+            notify_decision(win, None, 900, 999),
+            NotifyDecision::Nothing
+        );
         // Right after the reset
-        assert_eq!(notify_decision(win, None, 1000), NotifyDecision::Notify);
+        assert_eq!(
+            notify_decision(win, None, 900, 1000),
+            NotifyDecision::Notify
+        );
         // Notify up to exactly 10 minutes, record only after that
-        assert_eq!(notify_decision(win, None, 1600), NotifyDecision::Notify);
-        assert_eq!(notify_decision(win, None, 1601), NotifyDecision::RecordOnly);
+        assert_eq!(
+            notify_decision(win, None, 900, 1600),
+            NotifyDecision::Notify
+        );
+        assert_eq!(
+            notify_decision(win, None, 900, 1601),
+            NotifyDecision::RecordOnly
+        );
         // Already handled
         assert_eq!(
-            notify_decision(win, Some(1000), 1000),
+            notify_decision(win, Some(1000), 900, 1000),
             NotifyDecision::Nothing
         );
         // A different reset notifies again
         assert_eq!(
-            notify_decision(win, Some(500), 1000),
+            notify_decision(win, Some(500), 900, 1000),
             NotifyDecision::Notify
         );
         // Below the threshold: record only
         assert_eq!(
-            notify_decision(Some(w(49.9, 1000)), None, 1000),
+            notify_decision(Some(w(49.9, 1000)), None, 900, 1000),
             NotifyDecision::RecordOnly
         );
         assert_eq!(
-            notify_decision(Some(w(50.0, 1000)), None, 1000),
+            notify_decision(Some(w(50.0, 1000)), None, 900, 1000),
             NotifyDecision::Notify
         );
         // No window
-        assert_eq!(notify_decision(None, None, 1000), NotifyDecision::Nothing);
+        assert_eq!(
+            notify_decision(None, None, 900, 1000),
+            NotifyDecision::Nothing
+        );
     }
 
     #[test]
@@ -312,5 +362,59 @@ mod tests {
         assert_eq!(remaining_text(45 * 60), "45m");
         assert_eq!(remaining_text(1), "1m");
         assert_eq!(remaining_text(3 * 86400 + 5 * 3600 + 60), "3d 5h");
+    }
+
+    #[test]
+    fn stale_values_are_lower_bounds() {
+        let win = Some(w(41.0, 100_000));
+        // Fresh: plain value
+        assert_eq!(
+            window_display(win, 1000, 1000 + STALE_SECS - 1),
+            Display::Used(41)
+        );
+        // Old: shown as "at least"
+        assert_eq!(
+            window_display(win, 1000, 1000 + STALE_SECS),
+            Display::AtLeast(41)
+        );
+        // Never updated is not "stale"
+        assert!(!is_stale(0, 50_000));
+        // After the reset, old values do not matter
+        assert_eq!(window_display(win, 1000, 100_000), Display::Recovered);
+
+        let s = State {
+            seven_day: win,
+            updated_at: 1000,
+        };
+        let now = 1000 + STALE_SECS;
+        assert_eq!(bar_line(&s, now), "7d \u{2265}41%");
+        let out = render(&s, now);
+        assert!(out.contains("Updated  3h ago"));
+        assert!(out.contains("May be higher"));
+        assert!(!render(&s, 1000).contains("May be higher"));
+    }
+
+    #[test]
+    fn notify_ignores_threshold_when_last_update_was_long_before_reset() {
+        let low = Some(w(20.0, 100_000));
+        // Updated right before the reset: the low value is trusted
+        assert_eq!(
+            notify_decision(low, None, 100_000 - 60, 100_000),
+            NotifyDecision::RecordOnly
+        );
+        // Updated long before the reset: usage may have grown elsewhere, so notify
+        assert_eq!(
+            notify_decision(low, None, 100_000 - STALE_SECS, 100_000),
+            NotifyDecision::Notify
+        );
+    }
+
+    #[test]
+    fn ago() {
+        assert_eq!(ago_text(0, 100), "--");
+        assert_eq!(ago_text(100, 159), "just now");
+        assert_eq!(ago_text(100, 100 + 12 * 60), "12m ago");
+        assert_eq!(ago_text(100, 100 + 3 * 3600 + 59), "3h ago");
+        assert_eq!(ago_text(100, 100 + 2 * 86400), "2d ago");
     }
 }

@@ -41,7 +41,7 @@ fn show() {
     let mut notified: Notified = read_json("notified.json");
     let mut changed = false;
     for (label, w, rec) in [("7-day limit", state.seven_day, &mut notified.seven_day)] {
-        let decision = notify_decision(w, *rec, now);
+        let decision = notify_decision(w, *rec, state.updated_at, now);
         if decision == NotifyDecision::Nothing {
             continue;
         }
