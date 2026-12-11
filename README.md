@@ -6,7 +6,7 @@
 A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage you have used, and tells you the moment it resets.</p>
 
 <p align="center">
-  <a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip"><b>Download for macOS</b></a> ·
+  <a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg"><b>Download for macOS</b></a> ·
   <a href="https://hina-kura49.github.io/ccbar/">Website</a> ·
   English | <a href="README.ja.md">日本語</a>
 </p>
@@ -34,14 +34,14 @@ A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage yo
 
 ## Download
 
-**[Download CCBar-macos-universal.zip](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip)** (latest release, Apple Silicon and Intel). All versions are on the [Releases](https://github.com/hina-kura49/ccbar/releases) page, with `SHA256SUMS` to verify the download.
+**[Download CCBar-macos-universal.dmg](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg)** (latest release, Apple Silicon and Intel). All versions are on the [Releases](https://github.com/hina-kura49/ccbar/releases) page, with `SHA256SUMS` to verify the download. The same app also comes as `CCBar-macos-universal.zip`, with the standalone `ccbar` command inside.
 
 You need macOS 13 or later and a Claude Code plan that reports usage limits in the status line (Pro or Max).
 
 ## Install
 
-1. **Unzip and move.** Double-click the zip, then move **CCBar.app** to your **Applications** folder.
-2. **Open it.** Double-click CCBar.app. The first time, macOS asks you to confirm opening an app downloaded from the internet; click **Open**. `7d --` appears in your menu bar.
+1. **Open the DMG and drag.** Double-click the downloaded DMG. In the window that opens, drag **CCBar** onto the **Applications** folder next to it, then eject the DMG. (From the zip instead: unzip it and move **CCBar.app** to **Applications**.)
+2. **Open it.** Open CCBar from your **Applications** folder. The first time, macOS asks you to confirm opening an app downloaded from the internet; click **Open**. `7d --` appears in your menu bar.
 3. **Connect Claude Code.** Add this to `~/.claude/settings.json` (create the file if it doesn't exist):
 
    ```json

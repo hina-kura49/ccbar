@@ -6,7 +6,7 @@
 Claude Code の 7 日枠をどれだけ使ったかを macOS のメニューバーに表示し、枠が回復したらすぐに知らせる小さなアプリです。</p>
 
 <p align="center">
-  <a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip"><b>macOS 版をダウンロード</b></a> ·
+  <a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg"><b>macOS 版をダウンロード</b></a> ·
   <a href="https://hina-kura49.github.io/ccbar/">Web サイト</a> ·
   <a href="README.md">English</a> | 日本語
 </p>
@@ -34,14 +34,14 @@ Claude Code の 7 日枠をどれだけ使ったかを macOS のメニューバ�
 
 ## ダウンロード
 
-**[CCBar-macos-universal.zip をダウンロード](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.zip)**（最新版。Apple シリコンと Intel の両方で動きます）。過去の版と、ファイルを確かめるための `SHA256SUMS` は [Releases](https://github.com/hina-kura49/ccbar/releases) にあります。
+**[CCBar-macos-universal.dmg をダウンロード](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg)**（最新版。Apple シリコンと Intel の両方で動きます）。過去の版と、ファイルを確かめるための `SHA256SUMS` は [Releases](https://github.com/hina-kura49/ccbar/releases) にあります。同じアプリを zip にした `CCBar-macos-universal.zip`（単体の `ccbar` コマンド入り）もあります。
 
 macOS 13 以降と、status line に利用枠の値が届く Claude Code の契約（Pro / Max）が必要です。
 
 ## インストール
 
-1. **解凍して移す。** zip をダブルクリックして解凍し、**CCBar.app** を「アプリケーション」フォルダに移します。
-2. **開く。** CCBar.app をダブルクリックします。初回だけ、インターネットから入れたアプリを開いてよいか macOS が確かめるので、「開く」を押します。メニューバーに `7d --` が出ます。
+1. **DMG を開いてドラッグする。** ダウンロードした DMG をダブルクリックします。開いた窓で、**CCBar** を隣の **Applications** フォルダへドラッグし、DMG を取り出します。（zip の場合は、解凍して **CCBar.app** を「アプリケーション」フォルダに移します。）
+2. **開く。** 「アプリケーション」フォルダの CCBar を開きます。初回だけ、インターネットから入れたアプリを開いてよいか macOS が確かめるので、「開く」を押します。メニューバーに `7d --` が出ます。
 3. **Claude Code とつなぐ。** `~/.claude/settings.json` に次を足します（ファイルが無ければ作ります）。
 
    ```json

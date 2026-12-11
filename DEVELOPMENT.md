@@ -61,6 +61,8 @@ signs with a Developer ID, notarizes and staples. Without them every signing ste
   needed (the app only starts its own CLI and registers itself as a login item).
 - `scripts/signing/notarize.sh` submits one zip with the app and the CLI (`xcrun notarytool submit --wait`),
   then the workflow staples CCBar.app and requires `spctl -a -vv` to report `source=Notarized Developer ID`.
+- `scripts/make-dmg.sh` puts the stapled app in `CCBar-macos-universal.dmg`, signs the DMG, notarizes it with
+  the same script and staples it (`spctl -a -t open --context context:primary-signature` must say Notarized).
 
 Locally: `SIGN_IDENTITY="Developer ID Application: …" ./app/build.sh --universal`.
 Check a release with `spctl -a -vv -t exec /Applications/CCBar.app` and `xcrun stapler validate /Applications/CCBar.app`.
@@ -80,7 +82,17 @@ python3 scripts/third-party-notices.py # regenerate THIRD_PARTY_NOTICES.md after
 
 1. Bump `version` in `Cargo.toml` and `CFBundleShortVersionString` / `CFBundleVersion` in `app/Info.plist`, then run `cargo update -p ccbar`.
 2. Commit, then push an annotated tag: `git tag -a v1.2.3 -m "Release notes"` and `git push origin v1.2.3`.
-3. `.github/workflows/release.yml` builds the universal app and CLI and publishes `CCBar-macos-universal.zip`, `ccbar-macos-universal.tar.gz` and `SHA256SUMS` to a GitHub Release, using the tag message as the notes.
+3. `.github/workflows/release.yml` builds the universal app and CLI and publishes `CCBar-macos-universal.dmg`, `CCBar-macos-universal.zip`, `ccbar-macos-universal.tar.gz` and `SHA256SUMS` to a GitHub Release, using the tag message as the notes.
+
+## The DMG
+
+`scripts/make-dmg.sh target/CCBar.app dist/CCBar.dmg` builds the drag-to-Applications disk image locally (not
+signed unless `SIGN_IDENTITY` is set; Python 3.11+ needed). It uses [dmgbuild](https://github.com/dmgbuild/dmgbuild),
+pinned with hashes in `packaging/dmg/requirements.txt`, which writes the window layout directly instead of
+scripting Finder, so it also works on a headless CI runner. The layout is in `packaging/dmg/settings.py`; the
+background is `packaging/dmg/background.svg`, rendered to `background.png` and `background@2x.png` by
+`packaging/dmg/render-background.sh` (needs Google Chrome). Keep the window size in `settings.py` and the
+image size the same.
 
 ## Website
 
