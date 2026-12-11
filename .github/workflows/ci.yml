@@ -19,6 +19,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - run: ./app/test.sh
       - run: ./app/build.sh
 
   licenses:
