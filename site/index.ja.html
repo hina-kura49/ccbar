@@ -122,7 +122,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3>はじめは何も送らない</h3>
-            <p>はじめは、Claude Code がもともと画面の下の表示に渡している数字を読むだけです。「ライブの使用量」をオンにすると、Web 版の Claude Code や Remote Control の分もすぐ数えます。</p>
+            <p>はじめは、Claude Code がもともと画面の下の表示に渡している数字を読むだけです。「ライブの使用量」をオンにすると、Web 版の Claude Code や Remote Control の分もすぐ数えます。公式に公開された仕組みではないため、予告なく使えなくなることがあります。</p>
           </div>
           <div class="feature">
             <div class="f-icon" aria-hidden="true">
@@ -171,7 +171,7 @@
         </div>
         <ul class="checks">
           <li>はじめのままなら、インターネットへ何も送りません。キーチェーン（Mac のパスワードの保管庫）も読みません。</li>
-          <li>「ライブの使用量」をオンにしたときだけ、Claude Code のログインの情報を使って Anthropic に使用量を問い合わせます。ほかには何も送りません。</li>
+          <li>「ライブの使用量」をオンにしたときだけ、Claude Code のログインの情報を使って Anthropic に使用量を問い合わせます。ほかには何も送りません。公式に公開された仕組みではないため、予告なく使えなくなることがあります。</li>
           <li>残すのは利用枠の数字だけで、Mac の中に置きます。</li>
           <li>MIT ライセンスのオープンソースなので、中身をすべて確かめられます。</li>
         </ul>
@@ -182,7 +182,7 @@
       <div class="wrap narrow">
         <p class="eyebrow">入れ方</p>
         <h2>2 分で使い始められます。</h2>
-        <p class="note">macOS 13 以降と、利用枠が表示される Claude Code の契約（Pro か Max）が要ります。</p>
+        <p class="note">macOS 13 以降と、利用枠が表示される Claude Code の契約（Pro か Max）が要ります。ccbar は、この Mac のターミナルで Claude Code を使う人向けです。ブラウザ（クラウド）やほかの端末だけで Claude Code を使う人には、今は対応していません。数字を受け取る公式の仕組みが、ターミナルの Claude Code にしかないためです。</p>
 
         <ol class="install">
           <li>
@@ -259,6 +259,10 @@ cargo install --path .        # `ccbar` コマンド
           <details>
             <summary>5 時間の枠は出ないのですか？</summary>
             <p>Claude Code が渡す数字に 5 時間の枠が入っていないことが多いので、1 週間の予定を立てるのにいちばん大事な、7 日間の枠だけを出しています。</p>
+          </details>
+          <details>
+            <summary>ブラウザ（クラウド）だけで Claude Code を使っています</summary>
+            <p>今は対応していません。数字を受け取る公式の仕組みが、ターミナルの Claude Code にしかないためです。ccbar は、この Mac のターミナルで Claude Code を使う人向けです。</p>
           </details>
           <details>
             <summary>Windows や Linux で使えますか？</summary>

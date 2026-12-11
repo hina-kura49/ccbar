@@ -29,7 +29,7 @@ Claude Code の 7 日枠をどれだけ使ったかを macOS のメニューバ�
 - **いつでも見える**: メニューバーに `7d 59%` と出ます。押すと、回復する時刻と残り時間が見られます。
 - **回復の通知**: 7 日枠が回復したら、macOS の通知で知らせます。
 - **初期設定では何も送らない**: Claude Code が status line（画面下の状態表示）に渡すデータだけを使います。API を呼ばず、トークンも読みません。
-- **ライブの使用量（任意）**: オンにすると、クラウドや Remote Control のセッションの分もすぐ数えます。
+- **ライブの使用量（任意）**: オンにすると、クラウドや Remote Control のセッションの分もすぐ数えます。公式に公開された仕組みではないため、予告なく使えなくなることがあります。
 - **小さく静か**: ログイン時に起動し（切ることもできます）、邪魔をしません。
 
 ## ダウンロード
@@ -37,6 +37,8 @@ Claude Code の 7 日枠をどれだけ使ったかを macOS のメニューバ�
 **[CCBar-macos-universal.dmg をダウンロード](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg)**（最新版。Apple シリコンと Intel の両方で動きます）。過去の版と、ファイルを確かめるための `SHA256SUMS` は [Releases](https://github.com/hina-kura49/ccbar/releases) にあります。同じアプリを zip にした `CCBar-macos-universal.zip`（単体の `ccbar` コマンド入り）もあります。
 
 macOS 13 以降と、status line に利用枠の値が届く Claude Code の契約（Pro / Max）が必要です。
+
+**向いている人:** この Mac のターミナルで Claude Code を使う人。ブラウザ（クラウド）やほかの端末だけで Claude Code を使う人には、今は対応していません。数字を受け取る公式の仕組みが、ターミナルの Claude Code にしかないためです。
 
 ## インストール
 
@@ -75,7 +77,7 @@ Claude Code に任せたいときは、[SETUP-WITH-CLAUDE.ja.md](SETUP-WITH-CLAU
 
 - Claude Code がキーチェーンに保存したログイン情報（`Claude Code-credentials`）を使います。更新や書き換えはしません。期限が切れていたら、Claude Code が更新するまで待ちます。
 - 初回、macOS が `security` にこの項目の使用を許可するか聞くことがあります。「許可」か「常に許可」を押してください。
-- Claude Code 自身が使っている、公開されていない取得先を使います。更新で使えなくなることがあり、その場合は status line の方式に戻ります。
+- 公式に公開された仕組みではないため、予告なく使えなくなることがあります。Claude Code 自身が使っている、公開されていない取得先を使います。使えなくなったときは、status line の方式に戻ります。
 
 ## プライバシー
 
@@ -90,7 +92,7 @@ Claude Code に任せたいときは、[SETUP-WITH-CLAUDE.ja.md](SETUP-WITH-CLAU
 - **アプリに署名はある？** あります。CCBar.app は Developer ID で署名し、Apple の公証（Apple による安全確認）を受けているので、「開発元を確認できない」という警告は出ません。自分でビルドしたいときは、ソースはすべてここにあります。
 - **メニューバーが `7d --` のまま。** まず Claude Code にログインできているかを確かめます。「使い方ガイド…」を開き、ログインのページに緑の ✓ があるか見ます。次のページで「つながりました」と出ているかを確かめ、Claude Code で何か送ります。値が出るのは利用枠の値が届く契約のときだけで、Claude Code が一度 status line を更新してからです。回復した直後の枠はしばらく値が届かないことがあります。
 - **値が古い。** この Mac のターミナルで Claude Code を開いている間だけ値が更新されます。メニューの「Updated」で確かめられます。3 時間更新が無いと、メニューバーは `7d ≥41%` のように「少なくとも」の表示になります。上限はセッションをまたいで共通なので、実際はもっと多いかもしれないためです。
-- **クラウドのセッションと Remote Control。** Web 版の Claude Code と、`claude remote-control` で始めたセッションでは status line が動かないため、値を送れません。使った分は同じ上限に数えられていて、次にこの Mac のターミナルのセッションが更新したときに反映されます。**Live Usage** をオンにすれば、すぐ数えられます。
+- **クラウドのセッションと Remote Control。** Web 版の Claude Code と、`claude remote-control` で始めたセッションでは status line が動かないため、値を送れません。使った分は同じ上限に数えられていて、次にこの Mac のターミナルのセッションが更新したときに反映されます。**Live Usage** をオンにすれば、すぐ数えられます。この Mac のターミナルを使わず、クラウドだけで使う形には、今は対応していません。
 - **もう別の status line を使っている。** 上の設定に置き換わります。今のものを残したいときは、自分のスクリプトから同じ JSON を `ccbar-cli tap` の stdin に渡してください。
 - **5 時間枠は？** status line に値が届かないことが多いので表示しません。
 - **Linux / Windows は？** メニューバーのアプリが AppKit を使うので、macOS だけです。

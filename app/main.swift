@@ -393,8 +393,8 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                 "Counts what you use outside this Mac's Terminal too, such as Claude Code on the web, right away. CCBar asks Claude for your usage every 5 minutes.",
                 "この Mac のターミナル以外（Web 版の Claude Code など）で使った分も、すぐ数えます。CCBar が 5 分ごとに使用量を問い合わせます。"))
             addText(tr(
-                "• It uses Claude Code's saved sign-in and never changes it.\n• It only reads the usage and the reset time.\n• It may stop working after a Claude Code update. CCBar then goes back to the normal way.",
-                "• Claude Code が保存したログインを使います。書き換えはしません。\n• 読むのは使用量と、枠が戻る時刻だけです。\n• Claude Code の更新で使えなくなることがあります。そのときは、ふだんの数え方に戻ります。"),
+                "• It uses Claude Code's saved sign-in and never changes it.\n• It only reads the usage and the reset time.\n• It isn't an officially published mechanism, so it may stop working without notice. CCBar then goes back to the normal way.",
+                "• Claude Code が保存したログインを使います。書き換えはしません。\n• 読むのは使用量と、枠が戻る時刻だけです。\n• 公式に公開された仕組みではないため、予告なく使えなくなることがあります。そのときは、ふだんの数え方に戻ります。"),
                 secondary: true)
             addText(tr(
                 "When you turn it on, your Mac may ask for permission. Click Always Allow.",
