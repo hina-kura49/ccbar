@@ -13,6 +13,8 @@ Claude Code の 7 日枠をどれだけ使ったかを macOS のメニューバ�
 
 <p align="center">無料・オープンソース · macOS 13 以降 · Apple シリコン / Intel</p>
 
+<p align="center"><b>はじめての人は <a href="https://hina-kura49.github.io/ccbar/guide.ja.html">使い方のページ</a> へ</b>（コードは書きません） · <a href="https://hina-kura49.github.io/ccbar/guide.html">Guide (English)</a></p>
+
 ![ccbar: メニューバーの消費率が上がり、メニューを開き、枠が回復すると通知が届く](docs/demo.gif)
 
 ## こんなときに
@@ -61,9 +63,11 @@ CCBar は初回の起動でログイン項目に登録されます。外した�
 
 - 消費率・回復する時刻・回復までの残り時間
 - **Updated**: Claude Code から最後に値が届いてからの時間
-- **Refresh Now**（⌘R）・**Live Usage (All Sessions)**・**Launch at Login**・**Setup Guide…**・**Quit CCBar**（⌘Q）
+- **今すぐ更新**（⌘R）・**ライブの使用量（すべてのセッション）**・**ログイン時に起動**・**使い方ガイド…**・**CCBar を終了**（⌘Q）（Mac の言語が日本語でないときは英語で出ます）
 
-初めて起動すると、短い**セットアップの案内**が開きます。写す設定を見せ、Claude Code とつながったら知らせ、ライブの使用量をオンにする前に仕組みを説明します。
+初めて起動すると、短い**使い方の案内**が開きます（Mac の言語に合わせて日本語か英語）。Claude Code が入っていてログインできているかを確かめ、ボタン 1 つでつなぎ（「**自動でつなぐ**」。先に `settings.json` を控え、「元に戻す」で戻せます）、メニューバーの見方を見せます。あとから「**使い方ガイド…**」でいつでも開けます。同じ手順を写真付きで [使い方のページ](https://hina-kura49.github.io/ccbar/guide.ja.html) にも載せています。
+
+Claude Code に任せたいときは、[SETUP-WITH-CLAUDE.ja.md](SETUP-WITH-CLAUDE.ja.md) を渡して「これをやって」と言うだけです。
 
 ### ライブの使用量（任意）
 
@@ -78,11 +82,13 @@ CCBar は初回の起動でログイン項目に登録されます。外した�
 - 初期設定では、API を呼ばず、OAuth トークンやキーチェーンも読みません。入力は Claude Code が status line に渡すデータだけで、ネットワークには何も送りません。
 - **Live Usage** をオンにしたときだけ、キーチェーンから Claude Code のアクセストークンを読み、使用量をたずねるために Anthropic（`api.anthropic.com`）へ送ります。トークンは curl に標準入力で渡し、ccbar は保存せず、ほかの宛先には送りません。
 - 保存するのは利用枠の値だけで、Mac の中に置きます。
+- 案内は、Claude Code にログインしているかを、`~/.claude.json` にアカウントの項目があるかどうかだけで確かめます。トークンは読みません。
+- 「**自動でつなぐ**」（`ccbar-cli connect`）は、`~/.claude/settings.json` を `settings.json.ccbar-backup` に控えてから `statusLine` を足します。JSON として正しくないファイルには触りません。「**元に戻す**」（`ccbar-cli disconnect`）で消えます。
 
 ## よくある質問
 
 - **アプリに署名はある？** あります。CCBar.app は Developer ID で署名し、Apple の公証（Apple による安全確認）を受けているので、「開発元を確認できない」という警告は出ません。自分でビルドしたいときは、ソースはすべてここにあります。
-- **メニューバーが `7d --` のまま。** 値が出るのは利用枠の値が届く契約のときだけで、Claude Code が一度 status line を更新してからです。回復した直後の枠はしばらく値が届かないことがあります。
+- **メニューバーが `7d --` のまま。** まず Claude Code にログインできているかを確かめます。「使い方ガイド…」を開き、ログインのページに緑の ✓ があるか見ます。次のページで「つながりました」と出ているかを確かめ、Claude Code で何か送ります。値が出るのは利用枠の値が届く契約のときだけで、Claude Code が一度 status line を更新してからです。回復した直後の枠はしばらく値が届かないことがあります。
 - **値が古い。** この Mac のターミナルで Claude Code を開いている間だけ値が更新されます。メニューの「Updated」で確かめられます。3 時間更新が無いと、メニューバーは `7d ≥41%` のように「少なくとも」の表示になります。上限はセッションをまたいで共通なので、実際はもっと多いかもしれないためです。
 - **クラウドのセッションと Remote Control。** Web 版の Claude Code と、`claude remote-control` で始めたセッションでは status line が動かないため、値を送れません。使った分は同じ上限に数えられていて、次にこの Mac のターミナルのセッションが更新したときに反映されます。**Live Usage** をオンにすれば、すぐ数えられます。
 - **もう別の status line を使っている。** 上の設定に置き換わります。今のものを残したいときは、自分のスクリプトから同じ JSON を `ccbar-cli tap` の stdin に渡してください。

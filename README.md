@@ -13,6 +13,8 @@ A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage yo
 
 <p align="center">Free &amp; open source · macOS 13+ · Apple Silicon &amp; Intel</p>
 
+<p align="center"><b>New here? Read the <a href="https://hina-kura49.github.io/ccbar/guide.html">step-by-step guide</a></b> (no coding needed) · <a href="https://hina-kura49.github.io/ccbar/guide.ja.html">使い方（日本語）</a></p>
+
 ![ccbar: usage climbs in the menu bar, the menu opens, and a notification arrives when the limit resets](docs/demo.gif)
 
 ## When you'll use it
@@ -63,7 +65,9 @@ Click the menu bar item to see:
 - **Updated**: how long ago Claude Code last sent values
 - **Refresh Now** (⌘R), **Live Usage (All Sessions)**, **Launch at Login**, **Setup Guide…**, **Quit CCBar** (⌘Q)
 
-On first launch, CCBar opens a short **setup guide** that shows the setting to copy, tells you when Claude Code has connected, and explains live usage before you turn it on.
+On first launch, CCBar opens a short **setup guide** (in English or Japanese, following your Mac's language). It checks that Claude Code is installed and signed in, connects it with one button (**Connect Automatically**, which backs up `settings.json` first and can be undone), and shows how to read the menu bar. Reopen it any time with **Setup Guide…**. The [step-by-step guide](https://hina-kura49.github.io/ccbar/guide.html) on the website shows the same steps with pictures.
+
+Prefer to let Claude Code do it? Give it [SETUP-WITH-CLAUDE.md](SETUP-WITH-CLAUDE.md) and say "Do this."
 
 ### Live usage (optional)
 
@@ -78,11 +82,13 @@ Cloud sessions and sessions started by `claude remote-control` don't run the sta
 - By default, ccbar never calls an API and never reads OAuth tokens or the keychain. The only input is the data Claude Code passes to its status line, and nothing is sent over the network.
 - Only when you turn on **Live Usage**, ccbar reads Claude Code's access token from your keychain and sends it to Anthropic (`api.anthropic.com`) to ask for your usage. The token is passed to curl on stdin, never saved by ccbar, and never sent anywhere else.
 - Only the rate limit values are saved, on your Mac.
+- The setup guide checks whether Claude Code is signed in by looking only at whether `~/.claude.json` has an account entry. It never reads tokens.
+- **Connect Automatically** (`ccbar-cli connect`) copies `~/.claude/settings.json` to `settings.json.ccbar-backup` before adding the `statusLine` entry, and leaves the file alone if it isn't valid JSON. **Undo** (`ccbar-cli disconnect`) takes it out again.
 
 ## FAQ
 
 - **Is the app signed?** Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is here if you'd rather build it yourself.
-- **The menu bar shows `7d --`.** Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
+- **The menu bar shows `7d --`.** First check that you are signed in to Claude Code: open **Setup Guide…** and look for the green check on the sign-in page. Then check that it says **Connected** on the next page, and send a message in Claude Code. Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
 - **The value looks old.** Values are updated only while Claude Code is running in a terminal on this Mac. Check **Updated** in the menu. After 3 hours without an update, the bar shows `7d ≥41%`: usage may be higher, because the limit is shared across sessions.
 - **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. Turn on **Live Usage** to count them right away.
 - **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.

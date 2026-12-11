@@ -2,13 +2,12 @@
 // Every 30 seconds it runs the bundled `ccbar show`; the first line becomes the bar text
 // and the lines after `---` become menu items.
 // On first launch it registers itself as a login item (can be turned off from the menu)
-// and opens the setup guide.
+// and opens the setup guide. Its own text is in English or Japanese (app/Localization.swift).
 import AppKit
 import ServiceManagement
 
 let refreshSeconds: TimeInterval = 30
 let loginAskedKey = "loginItemRegistered"
-let guideShownKey = "setupGuideShown"
 
 /// Run the CLI and return its stdout.
 func runCLI(_ path: String, _ args: [String]) -> String? {
@@ -55,8 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.refresh() }
-        if !UserDefaults.standard.bool(forKey: guideShownKey) {
-            UserDefaults.standard.set(true, forKey: guideShownKey)
+        if takeFirstLaunchGuide(.standard) {
             showGuide()
         }
     }
@@ -102,22 +100,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(mi)
         }
         menu.addItem(.separator())
-        let refreshItem = NSMenuItem(title: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "r")
+        let refreshItem = NSMenuItem(title: tr("Refresh Now", "今すぐ更新"), action: #selector(refreshNow), keyEquivalent: "r")
         refreshItem.target = self
         menu.addItem(refreshItem)
-        let live = NSMenuItem(title: "Live Usage (All Sessions)", action: #selector(toggleLive), keyEquivalent: "")
+        let liveTitle = tr("Live Usage (All Sessions)", "ライブの使用量（すべてのセッション）")
+        let live = NSMenuItem(title: liveTitle, action: #selector(toggleLive), keyEquivalent: "")
         live.target = self
         live.state = liveOn ? .on : .off
         menu.addItem(live)
-        let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: tr("Launch at Login", "ログイン時に起動"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
-        let guideItem = NSMenuItem(title: "Setup Guide…", action: #selector(openGuide), keyEquivalent: "")
+        let guideItem = NSMenuItem(title: tr("Setup Guide…", "使い方ガイド…"), action: #selector(openGuide), keyEquivalent: "")
         guideItem.target = self
         menu.addItem(guideItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit CCBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        let quit = NSMenuItem(
+            title: tr("Quit CCBar", "CCBar を終了"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
     }
 
     @objc private func refreshNow() { refresh() }
@@ -156,35 +157,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 // MARK: - Setup guide
 
-/// A small window that walks through connecting Claude Code and, optionally, live usage.
+/// A small window that shows a new user around, in plain words: sign in to Claude Code, connect it
+/// with one button, and read the menu bar. It checks each step by itself and shows a check mark.
+/// It opens by itself only on first launch, and again any time from the menu (Setup Guide…).
 final class SetupGuide: NSObject, NSWindowDelegate {
-    enum Page: Int, CaseIterable { case welcome, connect, live, done }
+    enum Page { case welcome, signIn, connect, menuBar, done, live }
+
+    /// The pages of the guide, in order. The live usage page opens on its own from the menu.
+    static let flow: [Page] = [.welcome, .signIn, .connect, .menuBar, .done]
 
     private let ccbarPath: String
     private let onChange: () -> Void
-    private let window: NSWindow
+    let window: NSWindow
     private var page: Page = .welcome
     private var poll: Timer?
 
-    private let stepLabel = NSTextField(labelWithString: "")
+    private let hero = HeroView()
+    private let dots = PageDots()
     private let titleLabel = NSTextField(labelWithString: "")
     private let body = NSStackView()
-    private let backButton = NSButton(title: "Back", target: nil, action: nil)
-    private let nextButton = NSButton(title: "Next", target: nil, action: nil)
+    private let closeButton = NSButton(title: tr("Close", "閉じる"), target: nil, action: nil)
+    private let backButton = NSButton(title: tr("Back", "戻る"), target: nil, action: nil)
+    private let nextButton = AccentButton(title: tr("Next", "次へ"), target: nil, action: nil)
 
     // Widgets updated while a page is open
-    private var statusLabel: NSTextField?
-    private var liveButton: NSButton?
+    private var banner: StatusBanner?
+    private var actionButton: NSButton?
+    private var undoButton: NSButton?
+    private var keepButton: NSButton?
+    private var details: NSView?
+    private var signedInWhenOpened: Bool?
+    private var liveIsOn = false
+    private var lastError: String?
 
     init(ccbarPath: String, onChange: @escaping () -> Void) {
         self.ccbarPath = ccbarPath
         self.onChange = onChange
         window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 520, height: 420),
-            styleMask: [.titled, .closable],
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered, defer: false)
         super.init()
-        window.title = "CCBar Setup"
+        window.title = tr("CCBar Setup", "CCBar の使い方")
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
         window.delegate = self
         buildFrame()
@@ -202,36 +218,47 @@ final class SetupGuide: NSObject, NSWindowDelegate {
     }
 
     private func buildFrame() {
-        stepLabel.textColor = .secondaryLabelColor
-        stepLabel.font = .systemFont(ofSize: 11)
-        titleLabel.font = .boldSystemFont(ofSize: 20)
+        titleLabel.font = .systemFont(ofSize: 24, weight: .bold)
         body.orientation = .vertical
         body.alignment = .leading
-        body.spacing = 10
+        body.spacing = 12
+        dots.count = Self.flow.count
 
+        closeButton.target = self
+        closeButton.action = #selector(close)
+        closeButton.keyEquivalent = "\u{1b}"
         backButton.target = self
         backButton.action = #selector(back)
         nextButton.target = self
         nextButton.action = #selector(next)
         nextButton.keyEquivalent = "\r"
-        let buttons = NSStackView(views: [NSView(), backButton, nextButton])
+        let buttons = NSStackView(views: [closeButton, NSView(), backButton, nextButton])
         buttons.orientation = .horizontal
 
-        let root = NSStackView(views: [stepLabel, titleLabel, body, NSView(), buttons])
-        root.orientation = .vertical
-        root.alignment = .leading
-        root.spacing = 12
-        root.edgeInsets = NSEdgeInsets(top: 24, left: 28, bottom: 20, right: 28)
-        root.translatesAutoresizingMaskIntoConstraints = false
-        let content = NSView()
-        content.addSubview(root)
+        let text = NSStackView(views: [titleLabel, body, NSView(), buttons])
+        text.orientation = .vertical
+        text.alignment = .leading
+        text.spacing = 14
+        text.edgeInsets = NSEdgeInsets(top: 22, left: 28, bottom: 20, right: 28)
+
+        let content = PaperView()
+        for v in [hero, text, dots] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(v)
+        }
         NSLayoutConstraint.activate([
-            root.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            root.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            root.topAnchor.constraint(equalTo: content.topAnchor),
-            root.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            buttons.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -56),
-            body.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -56),
+            hero.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            hero.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            hero.topAnchor.constraint(equalTo: content.topAnchor),
+            hero.heightAnchor.constraint(equalToConstant: 200),
+            text.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            text.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            text.topAnchor.constraint(equalTo: hero.bottomAnchor),
+            text.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            buttons.widthAnchor.constraint(equalTo: text.widthAnchor, constant: -56),
+            body.widthAnchor.constraint(equalTo: text.widthAnchor, constant: -56),
+            dots.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            dots.centerYAnchor.constraint(equalTo: buttons.centerYAnchor),
         ])
         window.contentView = content
     }
@@ -254,119 +281,374 @@ final class SetupGuide: NSObject, NSWindowDelegate {
         page = p
         poll?.invalidate()
         poll = nil
-        statusLabel = nil
-        liveButton = nil
+        banner = nil
+        actionButton = nil
+        undoButton = nil
+        keepButton = nil
+        details = nil
+        signedInWhenOpened = nil
+        lastError = nil
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        stepLabel.stringValue = "Step \(p.rawValue + 1) of \(Page.allCases.count)"
-        backButton.isHidden = p == .welcome
-        nextButton.title = p == .done ? "Done" : "Next"
+
+        let index = Self.flow.firstIndex(of: p)
+        let n = Self.flow.count
+        dots.isHidden = index == nil
+        if let index {
+            dots.current = index
+            dots.setAccessibilityLabel(tr("Step \(index + 1) of \(n)", "\(index + 1) / \(n) ページ目"))
+        }
+        closeButton.isHidden = p == .done || p == .live
+        backButton.isHidden = index == nil || index == 0
+        nextButton.title = p == .done || p == .live ? tr("Done", "完了") : tr("Next", "次へ")
 
         switch p {
         case .welcome:
-            titleLabel.stringValue = "Welcome to CCBar"
-            addText("CCBar shows how much of your Claude Code 7-day limit you have used, right in the menu bar, and tells you when it resets.")
-            addText("This guide takes about a minute:")
-            addText("1. Connect Claude Code so it can send its usage to CCBar.\n2. Optionally turn on live usage, which also counts cloud and Remote Control sessions.")
+            hero.art = .icon
+            titleLabel.stringValue = tr("Welcome to CCBar", "CCBar へようこそ")
+            addText(tr(
+                "See how much of Claude Code you have used, any time, in the menu bar.",
+                "Claude Code をどれだけ使ったかを、メニューバーでいつでも見られます。"),
+                size: 16)
+            addText(tr("This guide does three things:", "この案内で、3 つのことをします。"))
+            addStep(1, "person.crop.circle.badge.checkmark", tr("Check that you are signed in to Claude Code", "Claude Code にログインできているか確かめる"))
+            addStep(2, "link", tr("Connect it to CCBar with one button", "ボタン 1 つで CCBar とつなぐ"))
+            addStep(3, "menubar.rectangle", tr("Learn what the menu bar shows", "メニューバーの見方を知る"))
+            addText(tr(
+                "You can close this guide any time. Reopen it from the menu bar: Setup Guide….",
+                "いつでも閉じられます。メニューバーの「使い方ガイド…」から、もう一度開けます。"),
+                secondary: true)
+        case .signIn:
+            hero.art = .signIn
+            titleLabel.stringValue = tr("Sign in to Claude Code", "Claude Code にログイン")
+            banner = addBanner(tr("Checking…", "確かめています…"), .waiting)
+            addStep(1, "magnifyingglass", tr(
+                "Press ⌘ Space, type “Terminal” and press Return.",
+                "⌘（コマンド）+ スペースを押し、「ターミナル」と打って Return を押します。"))
+            addStep(2, "keyboard", tr(
+                "In the window that opens, type claude and press Return.",
+                "開いた窓に claude と打って Return を押します。"))
+            addStep(3, "safari", tr(
+                "Your browser opens. Sign in with your Claude account and allow access.",
+                "ブラウザが開きます。Claude のアカウントでログインして、許可します。"))
+            addStep(4, "arrow.uturn.backward.circle", tr(
+                "Come back here. A check mark appears by itself.",
+                "この画面に戻ります。済むと、自動で ✓ が付きます。"))
+            let open = NSButton(title: tr("Open Terminal", "ターミナルを開く"), target: self, action: #selector(openTerminal))
+            let recheck = NSButton(title: tr("Check Again", "もう一度調べる"), target: self, action: #selector(recheck))
+            let install = NSButton(title: tr("How to Install Claude Code", "Claude Code の入れ方"), target: self, action: #selector(openInstallHelp))
+            actionButton = install
+            install.isHidden = true
+            body.addArrangedSubview(NSStackView(views: [open, recheck, install]))
+            startPolling(checkSignIn)
         case .connect:
-            titleLabel.stringValue = "Connect Claude Code"
-            addText("Claude Code passes its usage to a “status line” command. Add this to ~/.claude/settings.json (create the file if it doesn't exist):")
-            let code = NSTextField(wrappingLabelWithString: snippet)
-            code.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
-            code.isSelectable = true
-            code.drawsBackground = true
-            code.backgroundColor = .textBackgroundColor
-            body.addArrangedSubview(code)
-            let copy = NSButton(title: "Copy Setting", target: self, action: #selector(copySnippet))
-            let open = NSButton(title: "Open settings.json", target: self, action: #selector(openSettings))
-            body.addArrangedSubview(NSStackView(views: [copy, open]))
-            addText("If you already use a status line, keep it and pipe the same input to “ccbar-cli tap” from your script (see the README).", secondary: true)
-            statusLabel = addText("Checking…")
+            hero.art = .connect
+            titleLabel.stringValue = tr("Connect to CCBar", "CCBar とつなぐ")
+            addText(tr(
+                "Press the button. CCBar adds itself to Claude Code's settings. It keeps a copy of the old settings, so you can undo it any time.",
+                "ボタンを押すと、CCBar が Claude Code の設定に自分を足します。元の設定は控えておくので、いつでも元に戻せます。"))
+            let connect = AccentButton(title: tr("Connect Automatically", "自動でつなぐ"), target: self, action: #selector(connectNow))
+            actionButton = connect
+            let keep = AccentButton(title: tr("Keep It and Connect", "今の表示を残してつなぐ"), target: self, action: #selector(connectKeep))
+            keep.isHidden = true
+            keepButton = keep
+            let undo = NSButton(title: tr("Undo", "元に戻す"), target: self, action: #selector(disconnectNow))
+            undo.isHidden = true
+            undoButton = undo
+            body.addArrangedSubview(NSStackView(views: [connect, keep, undo]))
+            banner = addBanner(tr("Checking…", "確かめています…"), .waiting)
+            addClaudeOption()
+            addDetails()
             startPolling(checkConnection)
-        case .live:
-            titleLabel.stringValue = "Live usage (optional)"
-            addText("Cloud sessions and sessions started by “claude remote-control” don't run the status line, so their usage only shows up later. Live usage asks Claude for your account's usage every 5 minutes instead, so every session counts.")
-            addText("How it works:\n• It uses the sign-in Claude Code already saved in your keychain. It never refreshes or changes it.\n• It only reads the usage percentage and the reset time. Nothing else is sent or saved.\n• It uses an endpoint that Claude Code itself uses but that isn't publicly documented, so it may stop working after an update. CCBar then falls back to the status line.", secondary: true)
-            addText("When you turn it on, macOS may ask whether “security” can use “Claude Code-credentials”. Click Allow (or Always Allow so it doesn't ask again).")
-            let button = NSButton(title: "Turn On Live Usage", target: self, action: #selector(toggleLive))
-            liveButton = button
-            body.addArrangedSubview(button)
-            statusLabel = addText("")
-            refreshLiveStatus()
+        case .menuBar:
+            hero.art = .menuBar
+            titleLabel.stringValue = tr("Reading the menu bar", "メニューバーの見方")
+            addText(tr(
+                "Look for “7d” near the clock at the top right of the screen.",
+                "画面の右上、時計の近くにある「7d」を見ます。"))
+            addStep(1, "chart.bar.fill", tr("7d 41%: you have used 41% of this week's limit.", "7d 41%: 1 週間ぶんの枠の 41% を使いました。"))
+            addStep(2, "hourglass", tr("7d --: no numbers yet. Send a message in Claude Code.", "7d --: まだ数字が届いていません。Claude Code で何か送ってください。"))
+            addStep(3, "arrow.up.right", tr("7d ≥41%: not updated for a while, so it may be higher.", "7d ≥41%: しばらく更新がないので、実際はもっと多いかもしれません。"))
+            addText(tr(
+                "Click it to see when the limit resets and how long until then.",
+                "押すと、枠が戻る時刻と、それまでの時間が見られます。"),
+                secondary: true)
         case .done:
-            titleLabel.stringValue = "You're all set"
-            addText("Click “7d” in the menu bar any time to see the reset time and how long until it resets.")
-            addText("You'll get a notification when your 7-day limit resets. You can reopen this guide from the menu: Setup Guide….")
+            hero.art = .done
+            titleLabel.stringValue = tr("You're all set", "準備ができました")
+            addText(tr(
+                "When your weekly limit resets, a notification tells you.",
+                "1 週間ぶんの枠が戻ると、通知でお知らせします。"))
+            addText(tr(
+                "If no notification appears, allow notifications for Script Editor in System Settings → Notifications.",
+                "通知が来ないときは、「システム設定 → 通知」で「スクリプトエディタ」を許可してください。"),
+                secondary: true)
+            addText(tr(
+                "You can reopen this guide from the menu: Setup Guide….",
+                "この案内は、メニューの「使い方ガイド…」からもう一度見られます。"),
+                secondary: true)
+        case .live:
+            hero.art = .live
+            titleLabel.stringValue = tr("Live usage (optional)", "ライブの使用量（任意）")
+            addText(tr(
+                "Counts what you use outside this Mac's Terminal too, such as Claude Code on the web, right away. CCBar asks Claude for your usage every 5 minutes.",
+                "この Mac のターミナル以外（Web 版の Claude Code など）で使った分も、すぐ数えます。CCBar が 5 分ごとに使用量を問い合わせます。"))
+            addText(tr(
+                "• It uses Claude Code's saved sign-in and never changes it.\n• It only reads the usage and the reset time.\n• It may stop working after a Claude Code update. CCBar then goes back to the normal way.",
+                "• Claude Code が保存したログインを使います。書き換えはしません。\n• 読むのは使用量と、枠が戻る時刻だけです。\n• Claude Code の更新で使えなくなることがあります。そのときは、ふだんの数え方に戻ります。"),
+                secondary: true)
+            addText(tr(
+                "When you turn it on, your Mac may ask for permission. Click Always Allow.",
+                "オンにすると、Mac が許可を求めることがあります。「常に許可」を押してください。"))
+            let button = AccentButton(title: tr("Turn On Live Usage", "ライブの使用量をオンにする"), target: self, action: #selector(toggleLive))
+            actionButton = button
+            body.addArrangedSubview(button)
+            banner = addBanner("", .off)
+            refreshLiveStatus()
         }
     }
 
     @discardableResult
-    private func addText(_ s: String, secondary: Bool = false) -> NSTextField {
+    private func addText(_ s: String, secondary: Bool = false, size: CGFloat? = nil) -> NSTextField {
         let t = NSTextField(wrappingLabelWithString: s)
         if secondary { t.textColor = .secondaryLabelColor }
-        t.preferredMaxLayoutWidth = 464
+        if let size { t.font = .systemFont(ofSize: size, weight: .medium) }
+        t.preferredMaxLayoutWidth = 504
         body.addArrangedSubview(t)
         return t
     }
 
+    /// A numbered step with a small picture.
+    private func addStep(_ n: Int, _ symbol: String, _ s: String) {
+        let image = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
+        image.symbolConfiguration = .init(pointSize: 15, weight: .semibold)
+        image.contentTintColor = Look.accent
+        image.translatesAutoresizingMaskIntoConstraints = false
+        image.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        let t = NSTextField(wrappingLabelWithString: s)
+        t.preferredMaxLayoutWidth = 430
+        let row = NSStackView(views: [StepBadge(n), image, t])
+        row.orientation = .horizontal
+        row.alignment = .centerY
+        row.spacing = 10
+        body.addArrangedSubview(row)
+    }
+
+    private func addBanner(_ s: String, _ tone: StatusBanner.Tone) -> StatusBanner {
+        let banner = StatusBanner()
+        body.addArrangedSubview(banner)
+        banner.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
+        banner.show(s, tone)
+        return banner
+    }
+
+    /// The other way to connect: hand an instruction file to Claude Code.
+    private func addClaudeOption() {
+        let t = addText(tr(
+            "Or let Claude Code do it: copy the instructions, paste them into Claude Code and say “Do this.”",
+            "または Claude Code に任せる: 指示をコピーして Claude Code に貼り、「これをやって」と言うだけです。"),
+            secondary: true)
+        t.font = .systemFont(ofSize: NSFont.smallSystemFontSize + 1)
+        let copy = NSButton(title: tr("Copy Instructions", "指示をコピー"), target: self, action: #selector(copyInstructions))
+        let save = NSButton(title: tr("Save as File…", "ファイルに保存…"), target: self, action: #selector(saveInstructions))
+        body.addArrangedSubview(NSStackView(views: [copy, save]))
+    }
+
+    private var instructionsName: String { lang == .ja ? "SETUP-WITH-CLAUDE.ja" : "SETUP-WITH-CLAUDE" }
+
+    private var instructions: String? {
+        Bundle.main.url(forResource: instructionsName, withExtension: "md")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    @objc private func copyInstructions() {
+        guard let text = instructions else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        banner?.show(tr(
+            "Copied. Paste it into Claude Code and say “Do this.”",
+            "コピーしました。Claude Code に貼って「これをやって」と言ってください。"), .ok)
+    }
+
+    @objc private func saveInstructions() {
+        guard let text = instructions else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = instructionsName + ".md"
+        panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? text.write(to: url, atomically: true, encoding: .utf8)
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    /// The exact setting, folded away for developers.
+    private func addDetails() {
+        let toggle = NSButton(title: detailsTitle(open: false), target: self, action: #selector(toggleDetails(_:)))
+        toggle.isBordered = false
+        toggle.contentTintColor = Look.accent
+        toggle.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        let note = NSTextField(wrappingLabelWithString: tr(
+            "“Connect Automatically” adds this to ~/.claude/settings.json, after copying the file to settings.json.ccbar-backup. If another status line is set, “Keep It and Connect” runs it after ccbar-cli tap --keep. Undo removes it again.",
+            "「自動でつなぐ」は、~/.claude/settings.json を settings.json.ccbar-backup に控えてから、次を足します。別の status line があるときの「今の表示を残してつなぐ」は、ccbar-cli tap --keep のあとに元のコマンドを動かします。「元に戻す」で消えます。"))
+        note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 11)
+        note.preferredMaxLayoutWidth = 504
+        let code = CodeBox(snippet)
+        let box = NSStackView(views: [note, code])
+        box.orientation = .vertical
+        box.alignment = .leading
+        box.isHidden = true
+        details = box
+        let row = NSStackView(views: [toggle, NSView()])
+        body.addArrangedSubview(row)
+        body.addArrangedSubview(box)
+        box.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true
+        code.widthAnchor.constraint(equalTo: box.widthAnchor).isActive = true
+    }
+
+    private func detailsTitle(open: Bool) -> String {
+        (open ? "▾ " : "▸ ") + tr("Details (for developers)", "くわしく見る（開発者向け）")
+    }
+
+    @objc private func toggleDetails(_ sender: NSButton) {
+        guard let details else { return }
+        details.isHidden.toggle()
+        sender.title = detailsTitle(open: !details.isHidden)
+    }
+
+    @objc private func close() { window.close() }
+
     @objc private func back() {
-        if let p = Page(rawValue: page.rawValue - 1) { render(p) }
+        if let i = Self.flow.firstIndex(of: page), i > 0 { render(Self.flow[i - 1]) }
     }
 
     @objc private func next() {
-        if let p = Page(rawValue: page.rawValue + 1) {
-            render(p)
+        if let i = Self.flow.firstIndex(of: page), i + 1 < Self.flow.count {
+            render(Self.flow[i + 1])
         } else {
             window.close()
         }
     }
 
-    // MARK: Connect
+    // MARK: Checks
 
     private func startPolling(_ check: @escaping () -> Void) {
         check()
         poll = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in check() }
     }
 
-    private func checkConnection() {
+    private func doctor(_ then: @escaping ([String: Any]) -> Void) {
         DispatchQueue.global(qos: .utility).async { [ccbarPath] in
             let d = runCLIJSON(ccbarPath, ["doctor"]) ?? [:]
-            DispatchQueue.main.async {
-                guard self.page == .connect, let label = self.statusLabel else { return }
-                let configured = d["statusline_configured"] as? Bool ?? false
-                let other = d["statusline_other"] as? Bool ?? false
-                let tapped = (d["tapped_at"] as? NSNumber)?.intValue ?? 0
-                if tapped > 0 {
-                    label.stringValue = "✓ Connected: Claude Code has sent its usage."
-                    label.textColor = .systemGreen
-                    self.onChange()
-                } else if configured {
-                    label.stringValue = "Setting found. Waiting for Claude Code… Send any message in Claude Code, then it appears here."
-                    label.textColor = .labelColor
-                } else if other {
-                    label.stringValue = "Another status line command is set. Replace it, or pipe its input to ccbar-cli tap."
-                    label.textColor = .systemOrange
-                } else {
-                    label.stringValue = "Not connected yet. Add the setting above, then send a message in Claude Code."
-                    label.textColor = .secondaryLabelColor
+            DispatchQueue.main.async { then(d) }
+        }
+    }
+
+    @objc private func recheck() {
+        banner?.show(tr("Checking…", "確かめています…"), .waiting)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            if self?.page == .signIn { self?.checkSignIn() }
+        }
+    }
+
+    /// Tell apart: not installed, installed but not signed in, signed in.
+    private func checkSignIn() {
+        doctor { d in
+            guard self.page == .signIn, let banner = self.banner else { return }
+            let installed = d["claude_installed"] as? Bool ?? false
+            let signedIn = d["claude_signed_in"] as? Bool ?? false
+            self.actionButton?.isHidden = installed
+            if self.signedInWhenOpened == nil { self.signedInWhenOpened = signedIn }
+            if signedIn {
+                banner.show(tr("You're signed in to Claude Code.", "Claude Code にログインできています。"), .ok)
+                // Signed in while this page was open: move on by itself
+                if self.signedInWhenOpened == false {
+                    self.signedInWhenOpened = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                        if self.page == .signIn { self.next() }
+                    }
                 }
+            } else if installed {
+                banner.show(tr(
+                    "Claude Code is installed. Sign in with the steps below.",
+                    "Claude Code は入っています。あとは下の手順でログインするだけです。"), .waiting)
+            } else {
+                banner.show(tr(
+                    "Claude Code doesn't seem to be installed yet. Install it first, then sign in.",
+                    "Claude Code がまだ入っていないようです。先に入れてから、ログインします。"), .warning)
             }
         }
     }
 
-    @objc private func copySnippet() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(snippet, forType: .string)
+    private func checkConnection() {
+        doctor { d in
+            guard self.page == .connect, let banner = self.banner else { return }
+            let configured = d["statusline_configured"] as? Bool ?? false
+            let other = d["statusline_other"] as? Bool ?? false
+            let signedIn = d["claude_signed_in"] as? Bool ?? false
+            let tapped = (d["tapped_at"] as? NSNumber)?.intValue ?? 0
+            self.actionButton?.isHidden = configured || other
+            self.keepButton?.isHidden = configured || !other
+            self.undoButton?.isHidden = !configured
+            if let error = self.lastError {
+                banner.show(error, .warning)
+            } else if configured && tapped > 0 {
+                banner.show(tr(
+                    "Connected. The numbers have arrived. Look at the menu bar.",
+                    "つながりました。数字が届いています。メニューバーを見てください。"), .ok)
+                self.onChange()
+            } else if configured && !signedIn {
+                banner.show(tr(
+                    "Connected, but you don't seem to be signed in to Claude Code. Go back one page and sign in.",
+                    "つながっています。ただ、Claude Code にまだログインしていないようです。前のページに戻って、ログインしてください。"), .warning)
+            } else if configured {
+                banner.show(tr(
+                    "Connected. Send any message in Claude Code, and the numbers arrive.",
+                    "つながりました。Claude Code で何か 1 つ送ると、数字が届きます。"), .waiting)
+            } else if other {
+                banner.show(tr(
+                    "Claude Code already shows something else at the bottom of its screen. You can keep it and still connect.",
+                    "Claude Code の画面の下に、別のものを出す設定がすでにあります。それを残したまま、つなげます。"), .warning)
+            } else {
+                banner.show(tr("Not connected yet.", "まだつながっていません。"), .off)
+            }
+        }
     }
 
-    @objc private func openSettings() {
-        let dir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".claude")
-        let file = dir.appendingPathComponent("settings.json")
-        if !FileManager.default.fileExists(atPath: file.path) {
-            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try? (snippet + "\n").write(to: file, atomically: true, encoding: .utf8)
+    @objc private func connectNow() { runConnect(["connect"]) }
+    @objc private func connectKeep() { runConnect(["connect", "--keep"]) }
+    @objc private func disconnectNow() { runConnect(["disconnect"]) }
+
+    /// Run `ccbar connect` / `disconnect` and show what happened.
+    func runConnect(_ args: [String]) {
+        DispatchQueue.global(qos: .utility).async { [ccbarPath] in
+            let r = runCLIJSON(ccbarPath, args) ?? ["ok": false, "error": "write-failed"]
+            DispatchQueue.main.async {
+                switch r["error"] as? String {
+                case nil: self.lastError = nil
+                case "invalid"?:
+                    self.lastError = tr(
+                        "Claude Code's settings file has a mistake in it, so CCBar left it untouched. See the details below.",
+                        "Claude Code の設定ファイルに書き間違いがあるので、CCBar は触らずに止めました。くわしくは下の説明を見てください。")
+                case "other"?: self.lastError = nil
+                default:
+                    self.lastError = tr(
+                        "CCBar couldn't change Claude Code's settings. Nothing was changed.",
+                        "Claude Code の設定を書きかえられませんでした。何も変えていません。")
+                }
+                self.checkConnection()
+                self.onChange()
+            }
         }
-        NSWorkspace.shared.open([file], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"),
-                                configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    @objc private func openTerminal() {
+        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
+    }
+
+    @objc private func openInstallHelp() {
+        let page = lang == .ja ? "guide.ja.html#claude" : "guide.html#claude"
+        if let url = URL(string: "https://hina-kura49.github.io/ccbar/\(page)") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     // MARK: Live
@@ -379,37 +661,40 @@ final class SetupGuide: NSObject, NSWindowDelegate {
     }
 
     private func showLive(_ s: [String: Any]) {
-        guard page == .live, let label = statusLabel, let button = liveButton else { return }
+        guard page == .live, let banner, let button = actionButton else { return }
         let on = s["live"] as? Bool ?? false
-        button.title = on ? "Turn Off Live Usage" : "Turn On Live Usage"
+        liveIsOn = on
+        button.title = on
+            ? tr("Turn Off Live Usage", "ライブの使用量をオフにする")
+            : tr("Turn On Live Usage", "ライブの使用量をオンにする")
         button.isEnabled = true
         guard on else {
-            label.stringValue = "Live usage is off."
-            label.textColor = .secondaryLabelColor
+            banner.show(tr("Live usage is off.", "ライブの使用量はオフです。"), .off)
             return
         }
         switch s["error"] as? String {
         case nil:
-            label.stringValue = "✓ Live usage is on. The menu bar now counts every session."
-            label.textColor = .systemGreen
+            banner.show(tr("Live usage is on.", "ライブの使用量はオンです。"), .ok)
         case "expired"?:
-            label.stringValue = "Claude Code's sign-in has expired. Open Claude Code once; CCBar retries every 5 minutes."
-            label.textColor = .systemOrange
+            banner.show(tr(
+                "Claude Code's sign-in has expired. Open Claude Code once; CCBar tries again every 5 minutes.",
+                "Claude Code のログインの期限が切れています。Claude Code を一度開いてください。CCBar は 5 分ごとに試し直します。"), .warning)
         case "no-credentials"?:
-            label.stringValue = "Couldn't read Claude Code's sign-in. Sign in to Claude Code with your Claude account, or allow access when macOS asks."
-            label.textColor = .systemOrange
+            banner.show(tr(
+                "Couldn't find Claude Code's sign-in. Sign in to Claude Code, or click Allow when your Mac asks.",
+                "Claude Code のログインが見つかりません。Claude Code にログインするか、Mac に聞かれたら「許可」を押してください。"), .warning)
         default:
-            label.stringValue = "Couldn't reach the usage service. CCBar retries every 5 minutes."
-            label.textColor = .systemOrange
+            banner.show(tr(
+                "Couldn't reach Claude. CCBar tries again every 5 minutes.",
+                "Claude につながりませんでした。CCBar は 5 分ごとに試し直します。"), .warning)
         }
     }
 
     @objc private func toggleLive() {
-        guard let button = liveButton else { return }
-        let turnOn = button.title.hasPrefix("Turn On")
+        guard let button = actionButton else { return }
+        let turnOn = !liveIsOn
         button.isEnabled = false
-        statusLabel?.stringValue = turnOn ? "Checking… (allow access if macOS asks)" : ""
-        statusLabel?.textColor = .labelColor
+        banner?.show(turnOn ? tr("Checking… (click Allow if your Mac asks)", "確かめています…（Mac に聞かれたら「許可」を押してください）") : "", .waiting)
         DispatchQueue.global(qos: .utility).async { [ccbarPath] in
             let s = runCLIJSON(ccbarPath, ["live", turnOn ? "on" : "off"]) ?? [:]
             DispatchQueue.main.async {
