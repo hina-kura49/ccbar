@@ -12,12 +12,14 @@ mode="${1:-}"
 identity="${SIGN_IDENTITY:--}"
 if [[ "$identity" == "-" ]]; then timestamp=--timestamp=none; else timestamp=--timestamp; fi
 sign() { codesign --force --options runtime "$timestamp" --sign "$identity" "$@"; }
+swift_sources=("$root/app/main.swift" "$root/app/GuideViews.swift" "$root/app/Localization.swift")
 
 rm -rf "$out"
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Resources"
 cp "$root/app/AppIcon.icns" "$out/Contents/Resources/AppIcon.icns"  # regenerate with: swift app/make-icon.swift icon.png
 cp "$root/app/Info.plist" "$out/Contents/Info.plist"
-cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$out/Contents/Resources/"
+cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$root/SETUP-WITH-CLAUDE.md" "$root/SETUP-WITH-CLAUDE.ja.md" \
+  "$out/Contents/Resources/"
 
 # "ccbar" would clash with "CCBar" on a case-insensitive filesystem, so use ccbar-cli
 if [[ "$mode" == "--universal" ]]; then
@@ -30,13 +32,13 @@ if [[ "$mode" == "--universal" ]]; then
     "$root/target/x86_64-apple-darwin/release/ccbar"
   sign --identifier com.github.hina-kura49.ccbar.cli "$root/target/universal/ccbar"
   cp "$root/target/universal/ccbar" "$out/Contents/MacOS/ccbar-cli"
-  swiftc -O -target arm64-apple-macos13 -o "$root/target/CCBar-arm64" "$root/app/main.swift"
-  swiftc -O -target x86_64-apple-macos13 -o "$root/target/CCBar-x86_64" "$root/app/main.swift"
+  swiftc -O -target arm64-apple-macos13 -o "$root/target/CCBar-arm64" "${swift_sources[@]}"
+  swiftc -O -target x86_64-apple-macos13 -o "$root/target/CCBar-x86_64" "${swift_sources[@]}"
   lipo -create -output "$out/Contents/MacOS/CCBar" "$root/target/CCBar-arm64" "$root/target/CCBar-x86_64"
 else
   cargo build --release --manifest-path "$root/Cargo.toml"
   cp "$root/target/release/ccbar" "$out/Contents/MacOS/ccbar-cli"
-  swiftc -O -o "$out/Contents/MacOS/CCBar" "$root/app/main.swift"
+  swiftc -O -o "$out/Contents/MacOS/CCBar" "${swift_sources[@]}"
 fi
 # Sign inside-out: the bundled CLI first, then the app (no --deep, so each part gets its own signature).
 sign --identifier com.github.hina-kura49.ccbar.cli "$out/Contents/MacOS/ccbar-cli"

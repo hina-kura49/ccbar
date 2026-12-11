@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ccbar の使い方: はじめての人向けの手順</title>
+  <meta name="description" content="ccbar を入れて、Claude Code にログインし、ボタン 1 つでつなぎ、メニューバーで 7 日間の使用量を見るまで。コードは書きません。">
+  <link rel="canonical" href="https://hina-kura49.github.io/ccbar/guide.ja.html">
+  <link rel="alternate" hreflang="en" href="https://hina-kura49.github.io/ccbar/guide.html">
+  <link rel="alternate" hreflang="ja" href="https://hina-kura49.github.io/ccbar/guide.ja.html">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ccbar">
+  <meta property="og:title" content="ccbar の使い方">
+  <meta property="og:description" content="入れる・ログイン・ボタン 1 つでつなぐ・メニューバーを見る。コードは書きません。">
+  <meta property="og:url" content="https://hina-kura49.github.io/ccbar/guide.ja.html">
+  <meta property="og:image" content="https://hina-kura49.github.io/ccbar/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@hkurashina49">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html"><img src="icon.png" alt="" width="28" height="28">ccbar</a>
+      <nav class="nav-links" aria-label="目次">
+        <a href="#install">入れる</a>
+        <a href="#claude">ログイン</a>
+        <a href="#connect">つなぐ</a>
+        <a href="#help">困ったとき</a>
+        <a class="lang-switch" href="guide.html" hreflang="en" lang="en">English</a>
+        <a class="nav-cta" href="https://github.com/hina-kura49/ccbar/releases/latest">ダウンロード</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero guide-hero">
+      <div class="wrap hero-inner">
+        <p class="eyebrow">使い方</p>
+        <h1>ccbar の使い方</h1>
+        <p class="sub">Claude Code をどれだけ使ったかを、メニューバーでいつでも見られます。準備は 5 分ほど。コードを書く必要はありません。</p>
+        <nav class="toc" aria-label="手順">
+          <a href="#install">1. 入れる</a>
+          <a href="#open">2. 開く</a>
+          <a href="#claude">3. Claude Code にログイン</a>
+          <a href="#connect">4. つなぐ</a>
+          <a href="#menubar">5. メニューバーを見る</a>
+        </nav>
+      </div>
+      <div class="wrap">
+        <figure class="video-frame guide-video">
+          <video src="guide/demo-ja.mp4" poster="guide/demo-ja.jpg" autoplay muted loop playsinline preload="metadata" aria-label="動画: ccbar を入れて開き、Claude Code にログインし、ボタン 1 つでつないで、メニューバーで使用量を見るまで"></video>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">はじめる前に</p>
+        <h2>用意するもの</h2>
+        <ul class="checks">
+          <li>macOS 13 Ventura 以降の Mac（Apple シリコン / Intel のどちらでも）。</li>
+          <li>Claude Code と、Pro か Max の契約。まだ入れていなくても、<a href="#claude">手順 3</a> に入れ方があります。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">準備</p>
+        <h2>5 つの手順。最初の 1 回だけです。</h2>
+        <ol class="gsteps">
+          <li class="gstep" id="install">
+            <div>
+              <h3>入れる</h3>
+              <p class="lead"><a href="https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg"><strong>CCBar-macos-universal.dmg</strong></a> をダウンロードして開きます（過去の版は <a href="https://github.com/hina-kura49/ccbar/releases">Releases</a> にあります）。</p>
+              <p>窓が開くので、<strong>CCBar</strong> のアイコンを <strong>Applications</strong>（アプリケーション）フォルダへドラッグします。これだけです。</p>
+              <details class="dev">
+                <summary>zip でダウンロードしたときは</summary>
+                <p><code>CCBar-macos-universal.zip</code> をダブルクリックして開き、出てきた <strong>CCBar.app</strong> を Finder の「アプリケーション」フォルダへドラッグします。</p>
+              </details>
+            </div>
+            <figure class="pic"><img class="shot" src="guide/dmg.jpg" alt="CCBar のディスクイメージの窓: CCBar を Applications フォルダへドラッグ" width="640" height="440" loading="lazy"></figure>
+          </li>
+
+          <li class="gstep" id="open">
+            <div>
+              <h3>開く</h3>
+              <p class="lead">「アプリケーション」フォルダを開き、<strong>CCBar</strong> をダブルクリックします。</p>
+              <p>はじめての時だけ、インターネットから入れたアプリを開いてよいか Mac が聞きます。「<strong>開く</strong>」を押します。</p>
+              <p>CCBar は、Mac を起動したときに一緒に立ち上がるよう、ログイン項目に自分を足します。そのお知らせが出ることがあります。あとで切ることもできます。</p>
+              <p>続けて CCBar の案内が開きます。この先の手順を、1 つずつ確かめながら進めてくれます。</p>
+            </div>
+            <div class="shots">
+              <figure>
+                <div class="mock"><div class="dialog"><img src="icon.png" alt="" width="48" height="48"><p><b>“CCBar”はインターネットからダウンロードされたアプリケーションです。開いてもよろしいですか?</b></p><div class="b"><span>キャンセル</span><span class="on">開く</span></div></div></div>
+                <figcaption>「開く」を押す</figcaption>
+              </figure>
+              <figure>
+                <img class="shot" src="guide/app-ja-welcome.jpg" alt="CCBar の案内: CCBar へようこそ" width="560" height="640" loading="lazy">
+                <figcaption>案内が開く</figcaption>
+              </figure>
+            </div>
+          </li>
+
+          <li class="gstep" id="claude">
+            <div>
+              <h3>Claude Code にログイン</h3>
+              <p class="lead">いちばんつまずきやすい所なので、案内が自動で調べます。</p>
+              <p>ccbar は Claude Code から数字を受け取るので、この Mac に Claude Code が入っていて、ログインしている必要があります。案内は、今どこにいるかを教えてくれます。</p>
+              <div class="state">
+                <div class="warn"><b>入っていない</b>先に、<a href="https://code.claude.com/docs/ja/setup">公式の案内</a>に沿って Claude Code を入れます。そのあと下の手順でログインします。</div>
+                <div class="wait"><b>入っているが、ログインしていない</b>下の 4 つの手順でログインします。</div>
+                <div class="ok"><b>ログイン済み ✓</b>することはありません。案内が自動で次へ進みます。</div>
+              </div>
+            </div>
+            <figure class="pic"><img class="shot" src="guide/app-ja-signin-ok.jpg" alt="案内のログインのページ。緑の ✓ で「Claude Code にログインできています」" width="560" height="640" loading="lazy"></figure>
+          </li>
+        </ol>
+
+        <div class="howto" aria-label="ログインの手順">
+          <figure>
+            <div class="mock"><div class="spot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ターミナル<small>⌘ スペース</small></div></div>
+            <figcaption><b>1.</b> ⌘（コマンド）+ スペースを押し、「ターミナル」と打って Return を押します。</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="term"><div class="dots"><i></i><i></i><i></i></div><span class="p">~ %</span> claude <span class="cur"></span></div></div>
+            <figcaption><b>2.</b> 開いた窓に <code>claude</code> と打って Return を押します。</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="browser"><div class="bar"><i></i><i></i><i></i><span>claude.ai</span></div><div class="page"><b>Claude にログイン</b><span>許可する</span></div></div></div>
+            <figcaption><b>3.</b> ブラウザが開きます。Claude のアカウントでログインして、許可します。</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="back"><span class="ok">✓</span><span>Claude Code にログインできています。</span></div></div>
+            <figcaption><b>4.</b> CCBar の案内に戻ります。自動で ✓ が付きます。</figcaption>
+          </figure>
+        </div>
+
+        <ol class="gsteps" start="4" style="counter-reset: g 3">
+          <li class="gstep" id="connect">
+            <div>
+              <h3>つなぐ</h3>
+              <p class="lead">「<strong>自動でつなぐ</strong>」を押します。</p>
+              <p>CCBar が Claude Code の設定に自分を足します。先に元の設定を控え、何も消しません。「<strong>元に戻す</strong>」でいつでも戻せます。</p>
+              <p>そのあと、Claude Code で何か 1 つ送ります。数秒で案内に緑の ✓ が付き、メニューバーに数字が出ます。</p>
+              <p>Claude Code の画面の下に、もともと自分の表示を出している人には「<strong>今の表示を残してつなぐ</strong>」が出ます。今の表示はそのまま残ります。</p>
+              <div class="option">
+                <h4>または Claude Code に任せる</h4>
+                <p>このファイルをダウンロードし、Claude Code の画面にドラッグして（または中身を貼って）「これをやって」と言うだけです。</p>
+                <a class="btn-small" href="SETUP-WITH-CLAUDE.ja.md" download>指示のファイルをダウンロード</a>
+                <a class="btn-small" href="SETUP-WITH-CLAUDE.md" download>English</a>
+              </div>
+            </div>
+            <div class="shots">
+              <figure><img class="shot" src="guide/app-ja-connect-before.jpg" alt="つなぐ前: 「自動でつなぐ」ボタン" width="560" height="640" loading="lazy"><figcaption>押す前</figcaption></figure>
+              <figure><img class="shot" src="guide/app-ja-connect-after.jpg" alt="つないだ後: 「つながりました。数字が届いています」" width="560" height="640" loading="lazy"><figcaption>押した後</figcaption></figure>
+            </div>
+          </li>
+
+          <li class="gstep" id="menubar">
+            <div>
+              <h3>メニューバーを見る</h3>
+              <p class="lead">画面の右上、時計の近くにある <code>7d</code> を見ます。</p>
+              <ul class="minis">
+                <li><span class="n">%</span><span><code>7d 41%</code>: 1 週間ぶんの枠の 41% を使いました。</span></li>
+                <li><span class="n">--</span><span><code>7d --</code>: まだ数字が届いていません。Claude Code で何か送ってください。それでも出ないときは<a href="#help">困ったとき</a>へ。</span></li>
+                <li><span class="n">≥</span><span><code>7d ≥41%</code>: しばらく更新がないので、実際はもっと多いかもしれません。</span></li>
+              </ul>
+              <p>押すと、枠が戻る時刻と、それまでの時間が見られます。</p>
+            </div>
+            <div class="mock menubar" aria-label="メニューバーの 7d 41% と、開いたメニュー">
+              <div class="mb"><i></i><i></i><i></i><span class="pill">7d 41%</span><span>9:41</span></div>
+              <div class="menu">
+                <div class="dim">7-day 41% resets Sat 09:00 (in 2d 3h)</div>
+                <div class="dim">Updated just now</div>
+                <hr>
+                <div>今すぐ更新<span>⌘R</span></div>
+                <div>ライブの使用量（すべてのセッション）</div>
+                <div>✓ ログイン時に起動</div>
+                <div>使い方ガイド…</div>
+                <hr>
+                <div>CCBar を終了<span>⌘Q</span></div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="use">
+      <div class="wrap">
+        <p class="eyebrow">ふだんの使い方</p>
+        <h2>よく使う操作</h2>
+        <div class="uses">
+          <div class="feature"><div class="f-icon" aria-hidden="true">7d</div><h3>大きな作業の前に見る</h3><p>メニューバーをちらっと見ます。押すと、枠が戻る時刻がわかります。</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">⌘R</div><h3>今すぐ更新</h3><p>メニューの「<strong>今すぐ更新</strong>」（⌘R）。何もしなくても 30 秒ごとに更新されます。</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">🔔</div><h3>戻ったら知らせてもらう</h3><p>1 週間ぶんの枠が戻ると通知が届くので、すぐ作業に戻れます。</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">☁</div><h3>Web 版の分も数える</h3><p>「<strong>ライブの使用量</strong>」をオンにすると、Web 版の Claude Code や Remote Control の分もすぐ数えます。</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">?</div><h3>案内をもう一度開く</h3><p>「<strong>使い方ガイド…</strong>」で、ログインやつながりを確かめたり、元に戻したりできます。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="settings">
+      <div class="wrap narrow">
+        <p class="eyebrow">設定</p>
+        <h2>設定はすべてメニューにあります</h2>
+        <table class="settings-table">
+          <tr><th>ログイン時に起動</th><td>Mac の起動と一緒に CCBar を立ち上げます。はじめはオン。外すと切れます。</td></tr>
+          <tr><th>ライブの使用量（すべてのセッション）</th><td>Web 版の Claude Code や Remote Control の分も数えます。はじめはオフ。Mac が許可を求めたら「<strong>常に許可</strong>」を押します。</td></tr>
+          <tr><th>使い方ガイド…</th><td>ログインとつながりを確かめる・つなぐ・元に戻す。</td></tr>
+          <tr><th>言葉</th><td>Mac の言語が日本語なら日本語、それ以外なら英語で出ます。</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="help">
+      <div class="wrap narrow">
+        <p class="eyebrow">困ったとき</p>
+        <h2>うまくいかないとき</h2>
+        <div class="faq">
+          <details open>
+            <summary>メニューバーが <code>7d --</code> のまま（数字が出ない）</summary>
+            <ol>
+              <li><strong>まず、Claude Code にログインできているかを確かめます。</strong>メニューの「<strong>使い方ガイド…</strong>」を開き、ログインのページを見ます。緑の ✓ が無ければ、<a href="#claude">ログインの手順</a>を進めます。</li>
+              <li>次のページで「<strong>つながりました</strong>」と出ているか見ます。出ていなければ「<strong>自動でつなぐ</strong>」を押します。</li>
+              <li>この Mac の Claude Code で、何か 1 つ送ります。数秒で数字が届きます。</li>
+              <li>数字が出るのは、利用枠が表示される契約（Pro / Max）だけです。</li>
+            </ol>
+          </details>
+          <details>
+            <summary>数字が古い・<code>≥</code> が付いている</summary>
+            <p>数字は、この Mac で Claude Code を使っている間に更新されます。Web 版やほかのパソコンで使った分は、次にこの Mac で使ったときに反映されます。「<strong>ライブの使用量</strong>」をオンにすると、すぐ反映されます。</p>
+          </details>
+          <details>
+            <summary>枠が戻っても通知が来ない</summary>
+            <p>通知は、macOS に入っている「スクリプトエディタ」から出ます。「<strong>システム設定 → 通知 → スクリプトエディタ</strong>」で通知を許可してください。枠を半分以上使っていたときだけ通知します。</p>
+          </details>
+          <details>
+            <summary>「別のものを出す設定がすでにあります」と出た</summary>
+            <p>Claude Code に、自分用の表示を設定している場合です。「<strong>今の表示を残してつなぐ</strong>」を押すと、今の表示はそのまま動き、CCBar にも数字が届きます。</p>
+          </details>
+          <details>
+            <summary>「設定ファイルに書き間違いがある」と出た</summary>
+            <p>Claude Code の設定に読めない所があったので、CCBar は何も変えずに止めました。<a href="#connect">指示のファイル</a>を Claude Code に渡すと、間違いを見せて、その所だけを直してくれます。</p>
+          </details>
+          <details>
+            <summary>元に戻したい・消したい</summary>
+            <p>「<strong>使い方ガイド…</strong>」のつなぐページで「<strong>元に戻す</strong>」を押します。そのあと「<strong>CCBar を終了</strong>」を選び、「アプリケーション」フォルダの CCBar をゴミ箱に入れます。「<strong>システム設定 → 一般 → ログイン項目</strong>」に残っていたら、そこからも外します。</p>
+          </details>
+        </div>
+        <p class="fineprint">開発者向けのくわしい説明は <a href="https://github.com/hina-kura49/ccbar/blob/main/README.ja.md">README</a> にあります。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>Anthropic とは関係のない、個人のアプリです。Claude と Claude Code は Anthropic の商標です。</p>
+      <p class="footer-links">
+        <a href="index.html">トップ</a>
+        <a href="https://github.com/hina-kura49/ccbar">GitHub</a>
+        <a href="https://hina-kura49.github.io/portfolio/">Made by kura</a>
+        <a href="https://x.com/hkurashina49">X</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>

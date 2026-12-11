@@ -6,37 +6,60 @@
 //! - `ccbar live on|off|status` : turn live mode on or off, or print its state as JSON
 //! - `ccbar fetch` : ask the usage endpoint once and print the result as JSON
 //! - `ccbar doctor` : print what the setup guide needs to know, as JSON
+//! - `ccbar connect [--keep]` / `ccbar disconnect` : add ccbar to Claude Code's settings, or
+//!   take it out again
 
+use ccbar::settings::{Plan, plan_connect, plan_disconnect};
 use ccbar::store::{
-    claude_statusline_command, notify, now_secs, read_json, read_stdin_limited, write_json_atomic,
+    claude_install_state, claude_statusline_command, notify, now_secs, read_claude_settings,
+    read_json, read_stdin_limited, run_status_command, write_claude_settings, write_json_atomic,
 };
 use ccbar::{
-    Config, LiveStatus, Notified, NotifyDecision, State, StatusInput, apply_live, bar_line, live,
-    live_due, live_line, merge, needs_write, notify_decision, render,
+    Config, LiveStatus, Notified, NotifyDecision, PreviousStatusLine, State, StatusInput,
+    apply_live, bar_line, live, live_due, live_line, merge, needs_write, notify_decision, render,
 };
 use serde_json::json;
 
-fn tap() {
+/// With `keep`, the status line that was set before ccbar runs afterwards with the same input,
+/// and its output is shown instead of ccbar's.
+fn tap(keep: bool) {
     let now = now_secs();
-    let input = read_stdin_limited()
-        .map_err(|e| e.to_string())
-        .and_then(|s| serde_json::from_str::<StatusInput>(&s).map_err(|e| e.to_string()));
-    match input {
-        Ok(input) => {
-            let old: State = read_json("state.json");
-            let new = merge(old.clone(), &input, now);
-            if needs_write(&old, &new)
-                && let Err(e) = write_json_atomic("state.json", &new)
-            {
-                eprintln!("ccbar: cannot write state.json: {e}");
+    let raw = read_stdin_limited().map_err(|e| e.to_string());
+    if keep && let Ok(raw) = &raw {
+        let prev: PreviousStatusLine = read_json("statusline-previous.json");
+        let command = prev
+            .status_line
+            .as_ref()
+            .and_then(|l| l.get("command")?.as_str().map(str::to_string));
+        if let Some(command) = command {
+            if let Ok(input) = serde_json::from_str::<StatusInput>(raw) {
+                save_tap(&input, now);
             }
-            println!("{}", bar_line(&new, now));
+            print!("{}", run_status_command(&command, raw).unwrap_or_default());
+            return;
         }
+    }
+    let input =
+        raw.and_then(|s| serde_json::from_str::<StatusInput>(&s).map_err(|e| e.to_string()));
+    match input {
+        Ok(input) => println!("{}", bar_line(&save_tap(&input, now), now)),
         Err(e) => {
             eprintln!("ccbar: cannot read input: {e}");
             println!("ccbar: --");
         }
     }
+}
+
+/// Merge the status line input into state.json and return the new state.
+fn save_tap(input: &StatusInput, now: u64) -> State {
+    let old: State = read_json("state.json");
+    let new = merge(old.clone(), input, now);
+    if needs_write(&old, &new)
+        && let Err(e) = write_json_atomic("state.json", &new)
+    {
+        eprintln!("ccbar: cannot write state.json: {e}");
+    }
+    new
 }
 
 /// Ask the usage endpoint, save the result and the outcome. Returns the new status.
@@ -143,9 +166,12 @@ fn doctor() {
     let state: State = read_json("state.json");
     let config: Config = read_json("config.json");
     let status: LiveStatus = read_json("live.json");
+    let (installed, signed_in) = claude_install_state();
     println!(
         "{}",
         json!({
+            "claude_installed": installed || state.tapped_at > 0,
+            "claude_signed_in": signed_in || state.tapped_at > 0,
             "statusline_configured": command.as_deref().is_some_and(|c| c.contains("ccbar")),
             "statusline_other": command.as_deref().is_some_and(|c| !c.contains("ccbar")),
             "tapped_at": state.tapped_at,
@@ -155,15 +181,52 @@ fn doctor() {
     );
 }
 
+/// Add ccbar to Claude Code's settings (`connect`) or take it out (`disconnect`), and print
+/// the outcome as JSON: `{"ok": true, "result": "connected" | "already" | "disconnected" |
+/// "nothing"}` or `{"ok": false, "error": "invalid" | "other" | "read-failed" | "write-failed"}`.
+fn connect_cmd(connect: bool, keep: bool) {
+    let out = (|| -> Result<&str, &str> {
+        let text = read_claude_settings().map_err(|_| "read-failed")?;
+        let prev: PreviousStatusLine = read_json("statusline-previous.json");
+        let plan = if connect {
+            let cli = std::env::current_exe().map_err(|_| "read-failed")?;
+            plan_connect(text.as_deref(), &cli.to_string_lossy(), keep)
+        } else {
+            plan_disconnect(text.as_deref(), prev.status_line.as_ref())
+        }
+        .map_err(|e| e.code())?;
+        let Plan::Write { text, previous } = plan else {
+            return Ok(if connect { "already" } else { "nothing" });
+        };
+        // Save the replaced status line first, so it is never lost
+        if connect && previous.is_some() || !connect && prev.status_line.is_some() {
+            let keep = PreviousStatusLine {
+                status_line: previous,
+            };
+            write_json_atomic("statusline-previous.json", &keep).map_err(|_| "write-failed")?;
+        }
+        write_claude_settings(&text).map_err(|_| "write-failed")?;
+        Ok(if connect { "connected" } else { "disconnected" })
+    })();
+    match out {
+        Ok(result) => println!("{}", json!({"ok": true, "result": result})),
+        Err(error) => println!("{}", json!({"ok": false, "error": error})),
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
-        Some("tap") => tap(),
+        Some("tap") => tap(args.get(2).is_some_and(|a| a == "--keep")),
         Some("show") => show(),
         Some("live") => live_cmd(args.get(2).map(String::as_str)),
         Some("fetch") => fetch_once(),
         Some("doctor") => doctor(),
-        _ => eprintln!("usage: ccbar tap | show | live [on|off|status] | fetch | doctor"),
+        Some("connect") => connect_cmd(true, args.get(2).is_some_and(|a| a == "--keep")),
+        Some("disconnect") => connect_cmd(false, false),
+        _ => eprintln!(
+            "usage: ccbar tap [--keep] | show | live [on|off|status] | fetch | doctor | connect [--keep] | disconnect"
+        ),
     }
     // Always exit 0 so the status line never goes blank
 }
