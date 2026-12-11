@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml/badge.svg)](https://github.com/hina-kura49/ccbar/actions/workflows/ci.yml)
 
-ccbar has two parts: `ccbar`, a Rust command-line tool, and `CCBar.app`, a ~100-line Swift menu bar app (`app/main.swift`) that bundles `ccbar` as `Contents/MacOS/ccbar-cli`.
+ccbar has two parts: `ccbar`, a Rust command-line tool, and `CCBar.app`, a small Swift menu bar app (`app/main.swift`, the guide's look in `app/GuideViews.swift`, language and first-launch logic in `app/Localization.swift`) that bundles `ccbar` as `Contents/MacOS/ccbar-cli`. The app's own text is in English and Japanese (`tr("…", "…")`, chosen by the Mac's first preferred language).
 
 ## How it works
 
@@ -15,11 +15,13 @@ Claude Code ──(status line JSON on stdin)──▶ ccbar tap ──▶ ~/Lib
 
 | Command | What it does |
 | --- | --- |
-| `ccbar tap` | Reads the status line JSON from stdin, extracts `rate_limits`, and saves it to `~/Library/Caches/ccbar/state.json`. Prints the status line text (for example `7d 41%`) |
+| `ccbar tap` | Reads the status line JSON from stdin, extracts `rate_limits`, and saves it to `~/Library/Caches/ccbar/state.json`. Prints the status line text (for example `7d 41%`). With `--keep`, it then runs the status line that was there before (`statusline-previous.json`) with the same input and prints its output instead |
 | `ccbar show` | Builds the menu bar text from the saved values and the current time, and sends the reset notification (recorded in `notified.json`). `CCBar.app` runs it every 30 seconds |
 | `ccbar live on\|off\|status` | Turns live mode on or off (saved in `config.json`) and prints its state as JSON. Turning it on checks right away |
 | `ccbar fetch` | Asks the usage endpoint once and prints the 7-day window as JSON (never the token) |
-| `ccbar doctor` | Prints what the setup guide needs as JSON: whether the status line points to ccbar, when it last sent input, and the live mode state |
+| `ccbar doctor` | Prints what the setup guide needs as JSON: whether Claude Code is installed and signed in (`~/.claude.json` has `oauthAccount`; no tokens are read), whether the status line points to ccbar, when it last sent input, and the live mode state |
+| `ccbar connect [--keep]` | Adds ccbar's `statusLine` to `~/.claude/settings.json` (following a symlink), after copying the file to `settings.json.ccbar-backup`. Keeps every other key in order; refuses invalid JSON (`invalid`) and another status line (`other`) unless `--keep`, which saves the old one to `statusline-previous.json` and runs it after ccbar |
+| `ccbar disconnect` | Removes ccbar's `statusLine`, putting back the previous one if there was one |
 
 In live mode, `ccbar show` also asks `https://api.anthropic.com/api/oauth/usage` at most every 5 minutes (`LIVE_INTERVAL_SECS`), using the access token Claude Code keeps in the keychain item `Claude Code-credentials`. The token goes to curl on stdin, never on the command line, and is never refreshed by ccbar (refreshing would rotate it and could sign Claude Code out). The outcome is saved in `live.json`.
 
@@ -69,6 +71,7 @@ Check a release with `spctl -a -vv -t exec /Applications/CCBar.app` and `xcrun s
 cargo fmt --check
 cargo test
 cargo clippy --all-targets -- -D warnings
+./app/test.sh                          # the Swift app's language and first-launch tests
 cargo deny check                       # license and advisory checks
 python3 scripts/third-party-notices.py # regenerate THIRD_PARTY_NOTICES.md after changing dependencies
 ```

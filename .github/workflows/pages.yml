@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'SETUP-WITH-CLAUDE*.md', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The instructions for Claude Code live at the repository root; the guide pages link to them
+      - run: cp SETUP-WITH-CLAUDE.md SETUP-WITH-CLAUDE.ja.md site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

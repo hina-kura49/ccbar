@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to use ccbar: a step-by-step guide</title>
+  <meta name="description" content="Install ccbar, sign in to Claude Code, connect it with one button, and read your 7-day usage in the menu bar. No coding needed.">
+  <link rel="canonical" href="https://hina-kura49.github.io/ccbar/guide.html">
+  <link rel="alternate" hreflang="en" href="https://hina-kura49.github.io/ccbar/guide.html">
+  <link rel="alternate" hreflang="ja" href="https://hina-kura49.github.io/ccbar/guide.ja.html">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="ccbar">
+  <meta property="og:title" content="How to use ccbar">
+  <meta property="og:description" content="Install, sign in, connect with one button, and read the menu bar. No coding needed.">
+  <meta property="og:url" content="https://hina-kura49.github.io/ccbar/guide.html">
+  <meta property="og:image" content="https://hina-kura49.github.io/ccbar/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@hkurashina49">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="index.html"><img src="icon.png" alt="" width="28" height="28">ccbar</a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#install">Install</a>
+        <a href="#claude">Sign in</a>
+        <a href="#connect">Connect</a>
+        <a href="#help">Help</a>
+        <a class="lang-switch" href="guide.ja.html" hreflang="ja" lang="ja">日本語</a>
+        <a class="nav-cta" href="https://github.com/hina-kura49/ccbar/releases/latest">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero guide-hero">
+      <div class="wrap hero-inner">
+        <p class="eyebrow">Guide</p>
+        <h1>How to use ccbar</h1>
+        <p class="sub">See how much of Claude Code you have used, any time, in the menu bar. Setup takes about five minutes, and you don't need to write any code.</p>
+        <nav class="toc" aria-label="Steps">
+          <a href="#install">1. Install</a>
+          <a href="#open">2. Open</a>
+          <a href="#claude">3. Sign in to Claude Code</a>
+          <a href="#connect">4. Connect</a>
+          <a href="#menubar">5. Read the menu bar</a>
+        </nav>
+      </div>
+      <div class="wrap">
+        <figure class="video-frame guide-video">
+          <video src="guide/demo-en.mp4" poster="guide/demo-en.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Demo: install ccbar, open it, sign in to Claude Code, connect with one button, and see the usage in the menu bar"></video>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <p class="eyebrow">Before you start</p>
+        <h2>What you need</h2>
+        <ul class="checks">
+          <li>A Mac with macOS 13 Ventura or later (Apple silicon or Intel).</li>
+          <li>Claude Code with a Pro or Max plan. If you don't have it yet, <a href="#claude">step 3</a> shows what to do.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <p class="eyebrow">Setup</p>
+        <h2>Five steps, one time only.</h2>
+        <ol class="gsteps">
+          <li class="gstep" id="install">
+            <div>
+              <h3>Install</h3>
+              <p class="lead">Download <strong>CCBar.dmg</strong> from the <a href="https://github.com/hina-kura49/ccbar/releases/latest">latest release</a> and open it.</p>
+              <p>A window opens. Drag the <strong>CCBar</strong> icon onto the <strong>Applications</strong> folder. That's it.</p>
+              <details class="dev">
+                <summary>Downloaded the zip instead?</summary>
+                <p>Double-click <code>CCBar-macos-universal.zip</code> to unzip it, then drag <strong>CCBar.app</strong> into the <strong>Applications</strong> folder in Finder.</p>
+              </details>
+            </div>
+            <figure class="pic"><img class="shot" src="guide/dmg.jpg" alt="The CCBar disk image window: drag CCBar onto the Applications folder" width="640" height="440" loading="lazy"></figure>
+          </li>
+
+          <li class="gstep" id="open">
+            <div>
+              <h3>Open</h3>
+              <p class="lead">Open <strong>Applications</strong> and double-click <strong>CCBar</strong>.</p>
+              <p>The first time, your Mac asks whether to open an app downloaded from the internet. Click <strong>Open</strong>.</p>
+              <p>CCBar adds itself to your Login Items so it starts with your Mac, and your Mac may show a notification about it. You can turn this off later.</p>
+              <p>Then the CCBar guide opens. It walks you through the next steps and checks each one for you.</p>
+            </div>
+            <div class="shots">
+              <figure>
+                <div class="mock"><div class="dialog"><img src="icon.png" alt="" width="48" height="48"><p><b>“CCBar” is an app downloaded from the Internet. Are you sure you want to open it?</b></p><div class="b"><span>Cancel</span><span class="on">Open</span></div></div></div>
+                <figcaption>Click Open</figcaption>
+              </figure>
+              <figure>
+                <img class="shot" src="guide/app-en-welcome.jpg" alt="The CCBar guide: Welcome to CCBar" width="560" height="640" loading="lazy">
+                <figcaption>The guide opens</figcaption>
+              </figure>
+            </div>
+          </li>
+
+          <li class="gstep" id="claude">
+            <div>
+              <h3>Sign in to Claude Code</h3>
+              <p class="lead">This is where most people get stuck, so the guide checks it for you.</p>
+              <p>ccbar gets its numbers from Claude Code, so Claude Code needs to be installed and signed in on this Mac. The guide tells you which of these you are in:</p>
+              <div class="state">
+                <div class="warn"><b>Not installed</b>Install Claude Code first, following the <a href="https://code.claude.com/docs/en/setup">official setup page</a>. Then sign in below.</div>
+                <div class="wait"><b>Installed, not signed in</b>Follow the four steps below.</div>
+                <div class="ok"><b>Signed in ✓</b>Nothing to do. The guide moves on by itself.</div>
+              </div>
+            </div>
+            <figure class="pic"><img class="shot" src="guide/app-en-signin-ok.jpg" alt="The guide's sign-in page with a green check: You're signed in to Claude Code" width="560" height="640" loading="lazy"></figure>
+          </li>
+        </ol>
+
+        <div class="howto" aria-label="How to sign in, step by step">
+          <figure>
+            <div class="mock"><div class="spot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Terminal<small>⌘ Space</small></div></div>
+            <figcaption><b>1.</b> Press ⌘ Space, type “Terminal” and press Return.</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="term"><div class="dots"><i></i><i></i><i></i></div><span class="p">~ %</span> claude <span class="cur"></span></div></div>
+            <figcaption><b>2.</b> In the window that opens, type <code>claude</code> and press Return.</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="browser"><div class="bar"><i></i><i></i><i></i><span>claude.ai</span></div><div class="page"><b>Sign in to Claude</b><span>Authorize</span></div></div></div>
+            <figcaption><b>3.</b> Your browser opens. Sign in with your Claude account and allow access.</figcaption>
+          </figure>
+          <figure>
+            <div class="mock"><div class="back"><span class="ok">✓</span><span>You're signed in to Claude Code.</span></div></div>
+            <figcaption><b>4.</b> Come back to the CCBar guide. A check mark appears by itself.</figcaption>
+          </figure>
+        </div>
+
+        <ol class="gsteps" start="4" style="counter-reset: g 3">
+          <li class="gstep" id="connect">
+            <div>
+              <h3>Connect</h3>
+              <p class="lead">Press <strong>Connect Automatically</strong>.</p>
+              <p>CCBar adds itself to Claude Code's settings. It keeps a copy of the old settings first, never removes anything, and you can press <strong>Undo</strong> any time.</p>
+              <p>Then send any message in Claude Code. Within a few seconds the guide shows a green check, and your usage appears in the menu bar.</p>
+              <p>If Claude Code already shows something of yours at the bottom of its screen, the guide offers <strong>Keep It and Connect</strong>, so you keep what you have.</p>
+              <div class="option">
+                <h4>Or let Claude Code do it</h4>
+                <p>Download this file, drag it into Claude Code (or paste its text) and say “Do this.”</p>
+                <a class="btn-small" href="SETUP-WITH-CLAUDE.md" download>Download the instructions</a>
+                <a class="btn-small" href="SETUP-WITH-CLAUDE.ja.md" download>日本語版</a>
+              </div>
+            </div>
+            <div class="shots">
+              <figure><img class="shot" src="guide/app-en-connect-before.jpg" alt="The connect page before: Connect Automatically button" width="560" height="640" loading="lazy"><figcaption>Before</figcaption></figure>
+              <figure><img class="shot" src="guide/app-en-connect-after.jpg" alt="The connect page after: Connected, the numbers have arrived" width="560" height="640" loading="lazy"><figcaption>After</figcaption></figure>
+            </div>
+          </li>
+
+          <li class="gstep" id="menubar">
+            <div>
+              <h3>Read the menu bar</h3>
+              <p class="lead">Look for <code>7d</code> near the clock at the top right of the screen.</p>
+              <ul class="minis">
+                <li><span class="n">%</span><span><code>7d 41%</code>: you have used 41% of this week's limit.</span></li>
+                <li><span class="n">--</span><span><code>7d --</code>: no numbers yet. Send a message in Claude Code. Still nothing? See <a href="#help">Help</a>.</span></li>
+                <li><span class="n">≥</span><span><code>7d ≥41%</code>: not updated for a few hours, so it may be higher.</span></li>
+              </ul>
+              <p>Click it to see when the limit resets and how long until then.</p>
+            </div>
+            <div class="mock menubar" aria-label="The menu bar with 7d 41% and its menu open">
+              <div class="mb"><i></i><i></i><i></i><span class="pill">7d 41%</span><span>9:41</span></div>
+              <div class="menu">
+                <div class="dim">7-day 41% resets Sat 09:00 (in 2d 3h)</div>
+                <div class="dim">Updated just now</div>
+                <hr>
+                <div>Refresh Now<span>⌘R</span></div>
+                <div>Live Usage (All Sessions)</div>
+                <div>✓ Launch at Login</div>
+                <div>Setup Guide…</div>
+                <hr>
+                <div>Quit CCBar<span>⌘Q</span></div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="use">
+      <div class="wrap">
+        <p class="eyebrow">Everyday use</p>
+        <h2>Things you'll do often</h2>
+        <div class="uses">
+          <div class="feature"><div class="f-icon" aria-hidden="true">7d</div><h3>Check before a big task</h3><p>Glance at the menu bar. Click it to see when the limit resets.</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">⌘R</div><h3>Refresh now</h3><p>Open the menu and choose <strong>Refresh Now</strong> (⌘R). It also refreshes by itself every 30 seconds.</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">🔔</div><h3>Get told when it resets</h3><p>A notification arrives when your weekly limit resets, so you can get back to work.</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">☁</div><h3>Count web sessions too</h3><p>Turn on <strong>Live Usage</strong> to count Claude Code on the web and Remote Control right away.</p></div>
+          <div class="feature"><div class="f-icon" aria-hidden="true">?</div><h3>Open the guide again</h3><p>Choose <strong>Setup Guide…</strong> to check sign-in and connection, or to undo the connection.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="settings">
+      <div class="wrap narrow">
+        <p class="eyebrow">Settings</p>
+        <h2>Everything is in the menu</h2>
+        <table class="settings-table">
+          <tr><th>Launch at Login</th><td>Start CCBar when your Mac starts. On by default. Uncheck to turn off.</td></tr>
+          <tr><th>Live Usage (All Sessions)</th><td>Also count Claude Code on the web and Remote Control. Off by default. Your Mac may ask for permission; click <strong>Always Allow</strong>.</td></tr>
+          <tr><th>Setup Guide…</th><td>Check sign-in and connection, connect, or undo the connection.</td></tr>
+          <tr><th>Language</th><td>CCBar uses Japanese when your Mac's language is Japanese, and English otherwise.</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="help">
+      <div class="wrap narrow">
+        <p class="eyebrow">Help</p>
+        <h2>If something goes wrong</h2>
+        <div class="faq">
+          <details open>
+            <summary>The menu bar shows <code>7d --</code> (no numbers)</summary>
+            <ol>
+              <li><strong>Check that you are signed in to Claude Code first.</strong> Open the menu, choose <strong>Setup Guide…</strong> and go to the sign-in page. If there's no green check, follow the <a href="#claude">sign-in steps</a>.</li>
+              <li>On the next page, check that it says <strong>Connected</strong>. If not, press <strong>Connect Automatically</strong>.</li>
+              <li>Send any message in Claude Code on this Mac. The numbers arrive within a few seconds.</li>
+              <li>Numbers only appear on plans that show usage limits (Pro or Max).</li>
+            </ol>
+          </details>
+          <details>
+            <summary>The number looks old, or shows <code>≥</code></summary>
+            <p>Numbers update while you use Claude Code on this Mac. Usage from the web or other computers shows up the next time you use Claude Code here, or right away with <strong>Live Usage</strong> on.</p>
+          </details>
+          <details>
+            <summary>No notification when the limit resets</summary>
+            <p>Notifications come from macOS's built-in Script Editor. Open <strong>System Settings → Notifications → Script Editor</strong> and allow notifications. You only get one when you had used half or more of the limit.</p>
+          </details>
+          <details>
+            <summary>The guide says Claude Code already shows something else</summary>
+            <p>You have your own status display in Claude Code. Press <strong>Keep It and Connect</strong>: yours keeps working, and CCBar gets its numbers too.</p>
+          </details>
+          <details>
+            <summary>The guide says the settings file has a mistake</summary>
+            <p>CCBar found something it can't read in Claude Code's settings, so it changed nothing. Use the <a href="#connect">instructions file</a> with Claude Code: it shows you the mistake and fixes only that.</p>
+          </details>
+          <details>
+            <summary>How do I undo or uninstall?</summary>
+            <p>Open <strong>Setup Guide…</strong>, go to the connect page and press <strong>Undo</strong>. Then choose <strong>Quit CCBar</strong> and move CCBar from Applications to the Trash. If it still shows in <strong>System Settings → General → Login Items</strong>, remove it there.</p>
+          </details>
+        </div>
+        <p class="fineprint">More details for developers are in the <a href="https://github.com/hina-kura49/ccbar#readme">README</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>Not affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+      <p class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="https://github.com/hina-kura49/ccbar">GitHub</a>
+        <a href="https://hina-kura49.github.io/portfolio/">Made by kura</a>
+        <a href="https://x.com/hkurashina49">X</a>
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
