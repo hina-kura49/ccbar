@@ -183,20 +183,25 @@
           </li>
           <li>
             <h3>Open it</h3>
-            <p>Double-click CCBar.app. The first time, macOS asks you to confirm opening an app downloaded from the internet; click <strong>Open</strong>.</p>
-            <p><code>7d --</code> appears in your menu bar. It adds itself to Login Items; uncheck <strong>Launch at Login</strong> in its menu to turn that off.</p>
+            <p>Open <strong>Applications</strong> and double-click <strong>CCBar</strong>. The first time, your Mac asks whether to open an app downloaded from the internet; click <strong>Open</strong>.</p>
+            <p><code>7d --</code> appears in your menu bar, and the CCBar guide opens. It checks that Claude Code is installed and signed in. CCBar adds itself to Login Items; uncheck <strong>Launch at Login</strong> in its menu to turn that off.</p>
           </li>
           <li>
-            <h3>Connect Claude Code</h3>
-            <p>Add this to <code>~/.claude/settings.json</code> (create the file if it doesn't exist):</p>
-            <pre><code>{
+            <h3>Connect</h3>
+            <p>In the guide, press <strong>Connect Automatically</strong>. CCBar adds itself to Claude Code's settings. It keeps a copy of the old settings first, never removes anything, and you can press <strong>Undo</strong> any time.</p>
+            <p>Then send any message in Claude Code. Within a few seconds your usage appears in the menu bar, for example <code>7d 41%</code>.</p>
+            <p>Or let Claude Code do it: give it <a href="SETUP-WITH-CLAUDE.md" download>SETUP-WITH-CLAUDE.md</a> (<a href="SETUP-WITH-CLAUDE.ja.md" download lang="ja">日本語版</a>) and say &ldquo;Do this.&rdquo; See the <a href="guide.html#connect">step-by-step guide</a> for pictures.</p>
+            <details class="dev">
+              <summary>Details for developers: connect by hand</summary>
+              <p>Add this to <code>~/.claude/settings.json</code> (create the file if it doesn't exist):</p>
+              <pre><code>{
   "statusLine": {
     "type": "command",
     "command": "/Applications/CCBar.app/Contents/MacOS/ccbar-cli tap"
   }
 }</code></pre>
-            <p>If the file already has other settings, add just the <code>"statusLine"</code> part inside the outer braces.</p>
-            <p>The next time Claude Code refreshes its status line, your usage appears, for example <code>7d 41%</code>.</p>
+              <p>If the file already has other settings, add just the <code>"statusLine"</code> part inside the outer braces. From a terminal, <code>/Applications/CCBar.app/Contents/MacOS/ccbar-cli connect</code> does the same and backs up the file first.</p>
+            </details>
           </li>
         </ol>
 
@@ -233,7 +238,7 @@ cargo install --path .        # the `ccbar` command
           </details>
           <details>
             <summary>I already use a custom status line.</summary>
-            <p>The setting above replaces it. To keep yours, have your own script pass the same JSON to <code>ccbar-cli tap</code> on stdin.</p>
+            <p>The guide notices it and offers <strong>Keep It and Connect</strong>, so you keep what you have. If you connect by hand instead, have your own script pass the same JSON to <code>ccbar-cli tap</code> on stdin.</p>
           </details>
           <details>
             <summary>Why only the 7-day limit, not the 5-hour window?</summary>
