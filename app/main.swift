@@ -91,6 +91,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         (runCLIJSON(ccbarPath, ["live", "status"])?["live"] as? Bool) ?? false
     }
 
+    /// Whether Claude Code's sign-in is saved on this Mac (only whether it exists).
+    private var loginKeyExists: Bool {
+        (runCLIJSON(ccbarPath, ["doctor"])?["login_key"] as? Bool) ?? false
+    }
+
     // Rebuild the menu each time it opens so the toggles are current
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
@@ -98,6 +103,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let mi = NSMenuItem(title: line, action: nil, keyEquivalent: "")
             mi.isEnabled = false
             menu.addItem(mi)
+        }
+        if loadUseMode(.standard) == .cloud && !loginKeyExists {
+            let signIn = NSMenuItem(
+                title: tr("Sign In to Claude Code Once…", "Claude Code にログインだけしてください…"),
+                action: #selector(openSignIn), keyEquivalent: "")
+            signIn.target = self
+            menu.addItem(signIn)
         }
         menu.addItem(.separator())
         let refreshItem = NSMenuItem(title: tr("Refresh Now", "今すぐ更新"), action: #selector(refreshNow), keyEquivalent: "r")
@@ -146,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openGuide() { showGuide() }
+    @objc private func openSignIn() { showGuide(page: .signIn) }
 
     func showGuide(page: SetupGuide.Page = .welcome) {
         if guide == nil {
@@ -161,10 +174,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 /// with one button, and read the menu bar. It checks each step by itself and shows a check mark.
 /// It opens by itself only on first launch, and again any time from the menu (Setup Guide…).
 final class SetupGuide: NSObject, NSWindowDelegate {
-    enum Page { case welcome, signIn, connect, menuBar, done, live }
+    typealias Page = GuidePage
 
-    /// The pages of the guide, in order. The live usage page opens on its own from the menu.
-    static let flow: [Page] = [.welcome, .signIn, .connect, .menuBar, .done]
+    /// How this person uses Claude Code (asked on the second page).
+    private var mode: UseMode { loadUseMode(.standard) }
+
+    /// The pages of the guide, in order, for that choice (app/Localization.swift).
+    private var flow: [Page] { guideFlow(mode) }
 
     private let ccbarPath: String
     private let onChange: () -> Void
@@ -188,6 +204,8 @@ final class SetupGuide: NSObject, NSWindowDelegate {
     private var details: NSView?
     private var signedInWhenOpened: Bool?
     private var liveIsOn = false
+    private var liveBusy = false
+    private var modeButtons: [UseMode: NSButton] = [:]
     private var lastError: String?
 
     init(ccbarPath: String, onChange: @escaping () -> Void) {
@@ -222,7 +240,6 @@ final class SetupGuide: NSObject, NSWindowDelegate {
         body.orientation = .vertical
         body.alignment = .leading
         body.spacing = 12
-        dots.count = Self.flow.count
 
         closeButton.target = self
         closeButton.action = #selector(close)
@@ -288,18 +305,23 @@ final class SetupGuide: NSObject, NSWindowDelegate {
         details = nil
         signedInWhenOpened = nil
         lastError = nil
+        liveBusy = false
+        modeButtons = [:]
         body.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
-        let index = Self.flow.firstIndex(of: p)
-        let n = Self.flow.count
+        let index = flow.firstIndex(of: p)
+        let n = flow.count
+        dots.count = n
         dots.isHidden = index == nil
         if let index {
             dots.current = index
             dots.setAccessibilityLabel(tr("Step \(index + 1) of \(n)", "\(index + 1) / \(n) ページ目"))
         }
-        closeButton.isHidden = p == .done || p == .live
+        // The live page opened from the menu stands alone; in the cloud flow it is a normal step
+        let last = p == .done || index == nil
+        closeButton.isHidden = last
         backButton.isHidden = index == nil || index == 0
-        nextButton.title = p == .done || p == .live ? tr("Done", "完了") : tr("Next", "次へ")
+        nextButton.title = last ? tr("Done", "完了") : tr("Next", "次へ")
 
         switch p {
         case .welcome:
@@ -309,17 +331,38 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                 "See how much of Claude Code you have used, any time, in the menu bar.",
                 "Claude Code をどれだけ使ったかを、メニューバーでいつでも見られます。"),
                 size: 16)
-            addText(tr("This guide does three things:", "この案内で、3 つのことをします。"))
-            addStep(1, "person.crop.circle.badge.checkmark", tr("Check that you are signed in to Claude Code", "Claude Code にログインできているか確かめる"))
-            addStep(2, "link", tr("Connect it to CCBar with one button", "ボタン 1 つで CCBar とつなぐ"))
-            addStep(3, "menubar.rectangle", tr("Learn what the menu bar shows", "メニューバーの見方を知る"))
+            addText(tr("This guide does four things:", "この案内で、4 つのことをします。"))
+            addStep(1, "questionmark.circle", tr("Ask where you use Claude Code", "Claude Code をどこで使うかを聞く"))
+            addStep(2, "person.crop.circle.badge.checkmark", tr("Check that you are signed in to Claude Code", "Claude Code にログインできているか確かめる"))
+            addStep(3, "link", tr("Connect it to CCBar", "CCBar とつなぐ"))
+            addStep(4, "menubar.rectangle", tr("Learn what the menu bar shows", "メニューバーの見方を知る"))
             addText(tr(
                 "You can close this guide any time. Reopen it from the menu bar: Setup Guide….",
                 "いつでも閉じられます。メニューバーの「使い方ガイド…」から、もう一度開けます。"),
                 secondary: true)
+        case .choose:
+            hero.art = .icon
+            titleLabel.stringValue = tr("Where do you use Claude Code?", "Claude Code をどこで使いますか？")
+            addModeChoice(.terminal,
+                tr("In the Terminal on this Mac", "この Mac のターミナルで使う"),
+                tr("Most people. CCBar gets the numbers straight from Claude Code.",
+                   "いちばん多い使い方です。Claude Code から、そのまま数字を受け取ります。"))
+            addModeChoice(.cloud,
+                tr("In the browser (cloud) or on other devices", "ブラウザ（クラウド）やほかの端末で使う"),
+                tr("Claude Code on the web, Remote Control, your phone… You open the Terminal only once, to sign in.",
+                   "Web 版の Claude Code、Remote Control、スマホなど。ターミナルは、ログインのために一度だけ開きます。"))
+            addText(tr(
+                "Not sure? Choose the first one. You can change it later from Setup Guide….",
+                "迷ったら、上を選んでください。あとで「使い方ガイド…」から変えられます。"),
+                secondary: true)
         case .signIn:
             hero.art = .signIn
             titleLabel.stringValue = tr("Sign in to Claude Code", "Claude Code にログイン")
+            if mode == .cloud {
+                addText(tr(
+                    "You open the Terminal only this once, to sign in. After that you don't need to open it again: keep using Claude Code in the browser as usual.",
+                    "ターミナルを開くのは、ログインのためのこの一度だけです。そのあとは開かなくてかまいません。Claude Code は、いつもどおりブラウザで使えます。"))
+            }
             banner = addBanner(tr("Checking…", "確かめています…"), .waiting)
             addStep(1, "magnifyingglass", tr(
                 "Press ⌘ Space, type “Terminal” and press Return.",
@@ -366,7 +409,11 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                 "Look for “7d” near the clock at the top right of the screen.",
                 "画面の右上、時計の近くにある「7d」を見ます。"))
             addStep(1, "chart.bar.fill", tr("7d 41%: you have used 41% of this week's limit.", "7d 41%: 1 週間ぶんの枠の 41% を使いました。"))
-            addStep(2, "hourglass", tr("7d --: no numbers yet. Send a message in Claude Code.", "7d --: まだ数字が届いていません。Claude Code で何か送ってください。"))
+            if mode == .cloud {
+                addStep(2, "hourglass", tr("7d --: no numbers yet. With live usage on, they arrive within a few minutes.", "7d --: まだ数字が届いていません。ライブの使用量がオンなら、数分で届きます。"))
+            } else {
+                addStep(2, "hourglass", tr("7d --: no numbers yet. Send a message in Claude Code.", "7d --: まだ数字が届いていません。Claude Code で何か送ってください。"))
+            }
             addStep(3, "arrow.up.right", tr("7d ≥41%: not updated for a while, so it may be higher.", "7d ≥41%: しばらく更新がないので、実際はもっと多いかもしれません。"))
             addText(tr(
                 "Click it to see when the limit resets and how long until then.",
@@ -388,23 +435,52 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                 secondary: true)
         case .live:
             hero.art = .live
-            titleLabel.stringValue = tr("Live usage (optional)", "ライブの使用量（任意）")
+            titleLabel.stringValue = mode == .cloud
+                ? tr("Turn on live usage", "ライブの使用量をオンにする")
+                : tr("Live usage (optional)", "ライブの使用量（任意）")
+            addText(mode == .cloud ? tr(
+                "Since you use Claude Code in the browser, CCBar asks Anthropic (the company that makes Claude) for your usage every 5 minutes. It needs your OK first.",
+                "Claude Code をブラウザで使うので、CCBar が 5 分ごとに Anthropic（Claude を作っている会社）へ使用量を問い合わせます。先に、あなたの同意が要ります。") : tr(
+                "Counts what you use outside this Mac's Terminal too, such as Claude Code on the web, right away. CCBar asks Anthropic (the company that makes Claude) for your usage every 5 minutes.",
+                "この Mac のターミナル以外（Web 版の Claude Code など）で使った分も、すぐ数えます。CCBar が 5 分ごとに Anthropic（Claude を作っている会社）へ使用量を問い合わせます。"))
             addText(tr(
-                "Counts what you use outside this Mac's Terminal too, such as Claude Code on the web, right away. CCBar asks Claude for your usage every 5 minutes.",
-                "この Mac のターミナル以外（Web 版の Claude Code など）で使った分も、すぐ数えます。CCBar が 5 分ごとに使用量を問い合わせます。"))
-            addText(tr(
-                "• It uses Claude Code's saved sign-in and never changes it.\n• It only reads the usage and the reset time.\n• It may stop working after a Claude Code update. CCBar then goes back to the normal way.",
-                "• Claude Code が保存したログインを使います。書き換えはしません。\n• 読むのは使用量と、枠が戻る時刻だけです。\n• Claude Code の更新で使えなくなることがあります。そのときは、ふだんの数え方に戻ります。"),
+                "What is sent, and where:\n• To ask, CCBar sends the sign-in key that Claude Code saved on this Mac. It goes only to Anthropic (api.anthropic.com), the same place Claude Code sends it.\n• CCBar doesn't save or change the key, and sends nothing else, anywhere else.\n• It brings back only the usage and the reset time.\n• It may stop working after a Claude Code update. You can turn it off any time from the menu.",
+                "何を、どこへ送るか:\n• 問い合わせのために、Claude Code がこの Mac に保存したログインの鍵を送ります。送り先は Anthropic（api.anthropic.com）だけで、Claude Code 自身が送る所と同じです。\n• CCBar は鍵を保存も書き換えもしません。ほかの物を、ほかの所へ送ることもしません。\n• 受け取るのは、使用量と枠が戻る時刻だけです。\n• Claude Code の更新で使えなくなることがあります。メニューからいつでもオフにできます。"),
                 secondary: true)
             addText(tr(
                 "When you turn it on, your Mac may ask for permission. Click Always Allow.",
                 "オンにすると、Mac が許可を求めることがあります。「常に許可」を押してください。"))
-            let button = AccentButton(title: tr("Turn On Live Usage", "ライブの使用量をオンにする"), target: self, action: #selector(toggleLive))
+            let button = AccentButton(title: tr("Agree and Turn On", "同意してオンにする"), target: self, action: #selector(toggleLive))
             actionButton = button
             body.addArrangedSubview(button)
             banner = addBanner("", .off)
-            refreshLiveStatus()
+            // Checks again every few seconds, so signing in meanwhile is noticed
+            startPolling { [weak self] in self?.refreshLiveStatus() }
         }
+    }
+
+    /// One answer to "Where do you use Claude Code?": a radio button with a line under it.
+    private func addModeChoice(_ choice: UseMode, _ title: String, _ detail: String) {
+        let radio = NSButton(radioButtonWithTitle: title, target: self, action: #selector(chooseMode(_:)))
+        radio.font = .systemFont(ofSize: 14, weight: .semibold)
+        radio.state = mode == choice ? .on : .off
+        modeButtons[choice] = radio
+        let note = NSTextField(wrappingLabelWithString: detail)
+        note.textColor = .secondaryLabelColor
+        note.preferredMaxLayoutWidth = 480
+        let box = NSStackView(views: [radio, note])
+        box.orientation = .vertical
+        box.alignment = .leading
+        box.spacing = 4
+        box.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 6, right: 0)
+        body.addArrangedSubview(box)
+    }
+
+    @objc private func chooseMode(_ sender: NSButton) {
+        guard let choice = modeButtons.first(where: { $0.value === sender })?.key else { return }
+        saveUseMode(choice, .standard)
+        for (m, b) in modeButtons { b.state = m == choice ? .on : .off }
+        dots.count = flow.count
     }
 
     @discardableResult
@@ -517,12 +593,12 @@ final class SetupGuide: NSObject, NSWindowDelegate {
     @objc private func close() { window.close() }
 
     @objc private func back() {
-        if let i = Self.flow.firstIndex(of: page), i > 0 { render(Self.flow[i - 1]) }
+        if let i = flow.firstIndex(of: page), i > 0 { render(flow[i - 1]) }
     }
 
     @objc private func next() {
-        if let i = Self.flow.firstIndex(of: page), i + 1 < Self.flow.count {
-            render(Self.flow[i + 1])
+        if let i = flow.firstIndex(of: page), i + 1 < flow.count {
+            render(flow[i + 1])
         } else {
             window.close()
         }
@@ -554,7 +630,10 @@ final class SetupGuide: NSObject, NSWindowDelegate {
         doctor { d in
             guard self.page == .signIn, let banner = self.banner else { return }
             let installed = d["claude_installed"] as? Bool ?? false
-            let signedIn = d["claude_signed_in"] as? Bool ?? false
+            let signedIn = signInDone(
+                self.mode,
+                accountSignedIn: d["claude_signed_in"] as? Bool ?? false,
+                loginKey: d["login_key"] as? Bool ?? false)
             self.actionButton?.isHidden = installed
             if self.signedInWhenOpened == nil { self.signedInWhenOpened = signedIn }
             if signedIn {
@@ -566,6 +645,10 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                         if self.page == .signIn { self.next() }
                     }
                 }
+            } else if installed && self.mode == .cloud {
+                banner.show(tr(
+                    "Claude Code is installed. Just sign in, with the steps below.",
+                    "Claude Code は入っています。下の手順で、ログインだけしてください。"), .waiting)
             } else if installed {
                 banner.show(tr(
                     "Claude Code is installed. Sign in with the steps below.",
@@ -654,19 +737,33 @@ final class SetupGuide: NSObject, NSWindowDelegate {
     // MARK: Live
 
     private func refreshLiveStatus() {
+        guard !liveBusy else { return }
         DispatchQueue.global(qos: .utility).async { [ccbarPath] in
-            let s = runCLIJSON(ccbarPath, ["live", "status"]) ?? [:]
-            DispatchQueue.main.async { self.showLive(s) }
+            var s = runCLIJSON(ccbarPath, ["live", "status"]) ?? [:]
+            s["login_key"] = runCLIJSON(ccbarPath, ["doctor"])?["login_key"] as? Bool ?? false
+            DispatchQueue.main.async { if !self.liveBusy { self.showLive(s) } }
         }
     }
 
     private func showLive(_ s: [String: Any]) {
         guard page == .live, let banner, let button = actionButton else { return }
         let on = s["live"] as? Bool ?? false
+        // No saved sign-in on this Mac (people who use only the cloud): sign in once first
+        if !on, s["login_key"] as? Bool == false {
+            liveIsOn = false
+            button.title = tr("Agree and Turn On", "同意してオンにする")
+            button.isEnabled = false
+            banner.show(mode == .cloud ? tr(
+                "Claude Code isn't signed in on this Mac yet. Just sign in once (go back one page), then come back here.",
+                "この Mac では、まだ Claude Code にログインしていません。ログインだけしてください（前のページの手順）。済んだら、ここに戻ります。") : tr(
+                "Claude Code isn't signed in on this Mac yet. Just sign in once (Setup Guide…), then come back here.",
+                "この Mac では、まだ Claude Code にログインしていません。ログインだけしてください（「使い方ガイド…」の手順）。済んだら、ここに戻ります。"), .warning)
+            return
+        }
         liveIsOn = on
         button.title = on
             ? tr("Turn Off Live Usage", "ライブの使用量をオフにする")
-            : tr("Turn On Live Usage", "ライブの使用量をオンにする")
+            : tr("Agree and Turn On", "同意してオンにする")
         button.isEnabled = true
         guard on else {
             banner.show(tr("Live usage is off.", "ライブの使用量はオフです。"), .off)
@@ -681,8 +778,8 @@ final class SetupGuide: NSObject, NSWindowDelegate {
                 "Claude Code のログインの期限が切れています。Claude Code を一度開いてください。CCBar は 5 分ごとに試し直します。"), .warning)
         case "no-credentials"?:
             banner.show(tr(
-                "Couldn't find Claude Code's sign-in. Sign in to Claude Code, or click Allow when your Mac asks.",
-                "Claude Code のログインが見つかりません。Claude Code にログインするか、Mac に聞かれたら「許可」を押してください。"), .warning)
+                "Couldn't use Claude Code's sign-in. Just sign in to Claude Code once, or click Always Allow when your Mac asks.",
+                "Claude Code のログインを使えませんでした。Claude Code にログインだけするか、Mac に聞かれたら「常に許可」を押してください。"), .warning)
         default:
             banner.show(tr(
                 "Couldn't reach Claude. CCBar tries again every 5 minutes.",
@@ -694,10 +791,12 @@ final class SetupGuide: NSObject, NSWindowDelegate {
         guard let button = actionButton else { return }
         let turnOn = !liveIsOn
         button.isEnabled = false
+        liveBusy = true
         banner?.show(turnOn ? tr("Checking… (click Allow if your Mac asks)", "確かめています…（Mac に聞かれたら「許可」を押してください）") : "", .waiting)
         DispatchQueue.global(qos: .utility).async { [ccbarPath] in
             let s = runCLIJSON(ccbarPath, ["live", turnOn ? "on" : "off"]) ?? [:]
             DispatchQueue.main.async {
+                self.liveBusy = false
                 self.showLive(s)
                 self.onChange()
             }

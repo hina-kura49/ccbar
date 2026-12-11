@@ -101,6 +101,27 @@ pub fn parse_usage(body: &str) -> Result<Option<Window>, LiveError> {
     }))
 }
 
+/// Whether the login keychain has an item for this service and the current user.
+/// Only the item's attributes are looked up: without `-w`/`-g`, `security` neither decrypts
+/// nor prints the secret, so this never shows a permission prompt and never sees the token.
+fn keychain_item_exists(service: &str) -> bool {
+    let user = std::env::var("USER").unwrap_or_default();
+    Command::new("/usr/bin/security")
+        .args(["find-generic-password", "-a", &user, "-s", service])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+/// Whether Claude Code has saved a sign-in on this Mac, which live mode needs. People who use
+/// Claude Code only in the cloud have none until they sign in once in a terminal.
+/// Checks only that the keychain item exists; its contents are never read.
+pub fn login_key_exists() -> bool {
+    keychain_item_exists(KEYCHAIN_SERVICE)
+}
+
 fn read_keychain() -> Result<String, LiveError> {
     let user = std::env::var("USER").unwrap_or_default();
     let out = Command::new("/usr/bin/security")
@@ -195,6 +216,11 @@ mod tests {
         );
         let no_expiry = r#"{"claudeAiOauth":{"accessToken":"t"}}"#;
         assert_eq!(token_from_credentials(no_expiry, 5), Ok("t".to_string()));
+    }
+
+    #[test]
+    fn missing_keychain_item() {
+        assert!(!keychain_item_exists("ccbar-test-no-such-item-7f3a9c"));
     }
 
     #[test]
