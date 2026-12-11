@@ -29,6 +29,7 @@
         <a href="#install">Install</a>
         <a href="#claude">Sign in</a>
         <a href="#connect">Connect</a>
+        <a href="#cloud">Cloud only</a>
         <a href="#help">Help</a>
         <a class="lang-switch" href="guide.ja.html" hreflang="ja" lang="ja">日本語</a>
         <a class="nav-cta" href="https://github.com/hina-kura49/ccbar/releases/latest">Download</a>
@@ -48,6 +49,7 @@
           <a href="#claude">3. Sign in to Claude Code</a>
           <a href="#connect">4. Connect</a>
           <a href="#menubar">5. Read the menu bar</a>
+          <a href="#cloud">Only in the browser (cloud)?</a>
         </nav>
       </div>
       <div class="wrap">
@@ -93,6 +95,7 @@
               <p>The first time, your Mac asks whether to open an app downloaded from the internet. Click <strong>Open</strong>.</p>
               <p>CCBar adds itself to your Login Items so it starts with your Mac, and your Mac may show a notification about it. You can turn this off later.</p>
               <p>Then the CCBar guide opens. It walks you through the next steps and checks each one for you.</p>
+              <p>First it asks <strong>Where do you use Claude Code?</strong> If you use it in the Terminal on this Mac, choose the first answer and carry on below. If you use it only in the browser (cloud), choose the second and follow <a href="#cloud">the steps for cloud users</a>.</p>
             </div>
             <div class="shots">
               <figure>
@@ -191,7 +194,45 @@
       </div>
     </section>
 
-    <section class="section" id="use">
+    <section class="section" id="cloud">
+      <div class="wrap">
+        <p class="eyebrow">For cloud users</p>
+        <h2>Using Claude Code only in the browser (cloud)</h2>
+        <p class="lead-wide">These steps are for people who use Claude Code on the web, with Remote Control or on their phone, and not in the Terminal on this Mac. CCBar then gets the numbers through Live Usage. You don't need the Connect step.</p>
+        <div class="split">
+          <ol class="install">
+            <li>
+              <h3>Choose &ldquo;In the browser (cloud) or on other devices&rdquo;</h3>
+              <p>The guide asks on its second page: <strong>Where do you use Claude Code?</strong> You can change it later from <strong>Setup Guide…</strong>.</p>
+            </li>
+            <li>
+              <h3>Just sign in to Claude Code</h3>
+              <p><strong>You open the Terminal only this once, to sign in.</strong> After that you don't need to open it again, and you keep using Claude Code in the browser as usual.</p>
+              <p>The steps are the same as <a href="#claude">the four sign-in steps above</a> (install Claude Code first if you haven't). A green check mark appears in the guide when you're done.</p>
+            </li>
+            <li>
+              <h3>Agree and turn on Live Usage</h3>
+              <p>The guide explains what is sent. Read it and press <strong>Agree and Turn On</strong>. If your Mac asks for permission, click <strong>Always Allow</strong>.</p>
+              <ul class="checks">
+                <li>To ask for your usage, CCBar sends the sign-in key Claude Code saved on this Mac, only to Anthropic (the company that makes Claude).</li>
+                <li>CCBar doesn't save or change the key. It brings back only the usage and the reset time.</li>
+              </ul>
+            </li>
+            <li>
+              <h3>Read the menu bar</h3>
+              <p>Within a few minutes, the menu bar shows your usage, for example <code>7d 41%</code>. It updates every 5 minutes after that.</p>
+              <p>If the menu shows <strong>Sign In to Claude Code Once…</strong>, this Mac isn't signed in yet. Click it to open the sign-in page.</p>
+            </li>
+          </ol>
+          <div class="shots">
+            <figure><img class="shot" src="guide/app-en-choose.jpg" alt="The guide's question: Where do you use Claude Code? with In the browser (cloud) or on other devices chosen" width="560" height="640" loading="lazy"><figcaption>Choose where you use it</figcaption></figure>
+            <figure><img class="shot" src="guide/app-en-live.jpg" alt="The Turn on live usage page: what is sent and where, and the Agree and Turn On button" width="560" height="640" loading="lazy"><figcaption>Read, then agree and turn on</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="use">
       <div class="wrap">
         <p class="eyebrow">Everyday use</p>
         <h2>Things you'll do often</h2>
@@ -205,20 +246,20 @@
       </div>
     </section>
 
-    <section class="section alt" id="settings">
+    <section class="section" id="settings">
       <div class="wrap narrow">
         <p class="eyebrow">Settings</p>
         <h2>Everything is in the menu</h2>
         <table class="settings-table">
           <tr><th>Launch at Login</th><td>Start CCBar when your Mac starts. On by default. Uncheck to turn off.</td></tr>
-          <tr><th>Live Usage (All Sessions)</th><td>Also count Claude Code on the web and Remote Control. Off by default. Your Mac may ask for permission; click <strong>Always Allow</strong>.</td></tr>
+          <tr><th>Live Usage (All Sessions)</th><td>Also count Claude Code on the web and Remote Control. Off by default (cloud users turn it on in the guide, see <a href="#cloud">above</a>). Your Mac may ask for permission; click <strong>Always Allow</strong>.</td></tr>
           <tr><th>Setup Guide…</th><td>Check sign-in and connection, connect, or undo the connection.</td></tr>
           <tr><th>Language</th><td>CCBar uses Japanese when your Mac's language is Japanese, and English otherwise.</td></tr>
         </table>
       </div>
     </section>
 
-    <section class="section" id="help">
+    <section class="section alt" id="help">
       <div class="wrap narrow">
         <p class="eyebrow">Help</p>
         <h2>If something goes wrong</h2>

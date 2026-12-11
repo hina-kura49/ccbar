@@ -77,6 +77,8 @@ Cloud sessions and sessions started by `claude remote-control` don't run the sta
 - The first time, macOS may ask whether `security` can use that keychain item. Click **Allow** or **Always Allow**.
 - It uses an endpoint Claude Code itself uses but that isn't publicly documented, so it may stop working after an update. CCBar then falls back to the status line.
 
+**Only use Claude Code in the cloud?** In the setup guide, answer **In the browser (cloud) or on other devices**. You sign in once in the Terminal (`claude`), then never need it again; the guide skips the status line and asks before turning on Live Usage. If the sign-in is missing, the menu shows **Sign In to Claude Code Once…** (CCBar only checks that the keychain item exists, without reading it). See the [guide](https://hina-kura49.github.io/ccbar/guide.html#cloud).
+
 ## Privacy
 
 - By default, ccbar never calls an API and never reads OAuth tokens or the keychain. The only input is the data Claude Code passes to its status line, and nothing is sent over the network.

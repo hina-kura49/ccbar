@@ -186,4 +186,6 @@ fn doctor_tells_the_three_sign_in_stages_apart() {
     let d = h.json(&["doctor"]);
     assert_eq!(d["claude_signed_in"], true);
     assert_eq!(d["has_value"], false);
+    // Whether the keychain sign-in exists is always reported, as a plain yes or no
+    assert!(d["login_key"].is_boolean());
 }

@@ -331,3 +331,13 @@ figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: 
   .mock .term .cur { animation: none; }
 }
 .video-frame.guide-video { aspect-ratio: 16 / 10; margin-top: 32px; }
+
+/* ---- guide: cloud users (guide.html#cloud) ---- */
+.lead-wide { color: var(--muted); max-width: 760px; margin: -8px 0 32px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.split .install p { color: var(--muted); }
+.split .checks { margin-top: 8px; }
+@media (max-width: 860px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+.split .checks li { font-size: 15px; padding: 8px 0 8px 30px; }

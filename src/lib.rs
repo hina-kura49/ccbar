@@ -124,7 +124,9 @@ pub fn live_line(config: &Config, status: &LiveStatus, now: u64) -> Option<Strin
         }
         None => "Live  on, checking\u{2026}".to_string(),
         Some("expired") => "Live  paused: open Claude Code to refresh its sign-in".to_string(),
-        Some("no-credentials") => "Live  paused: Claude Code sign-in not found".to_string(),
+        Some("no-credentials") => {
+            "Live  paused: sign in to Claude Code once (Setup Guide\u{2026})".to_string()
+        }
         Some(_) => "Live  paused: can't reach the usage service".to_string(),
     })
 }

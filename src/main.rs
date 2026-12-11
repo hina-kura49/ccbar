@@ -172,6 +172,8 @@ fn doctor() {
         json!({
             "claude_installed": installed || state.tapped_at > 0,
             "claude_signed_in": signed_in || state.tapped_at > 0,
+            // Claude Code's saved sign-in, which live mode uses (only whether it exists)
+            "login_key": live::login_key_exists(),
             "statusline_configured": command.as_deref().is_some_and(|c| c.contains("ccbar")),
             "statusline_other": command.as_deref().is_some_and(|c| !c.contains("ccbar")),
             "tapped_at": state.tapped_at,

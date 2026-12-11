@@ -19,7 +19,7 @@ Claude Code ──(status line JSON on stdin)──▶ ccbar tap ──▶ ~/Lib
 | `ccbar show` | Builds the menu bar text from the saved values and the current time, and sends the reset notification (recorded in `notified.json`). `CCBar.app` runs it every 30 seconds |
 | `ccbar live on\|off\|status` | Turns live mode on or off (saved in `config.json`) and prints its state as JSON. Turning it on checks right away |
 | `ccbar fetch` | Asks the usage endpoint once and prints the 7-day window as JSON (never the token) |
-| `ccbar doctor` | Prints what the setup guide needs as JSON: whether Claude Code is installed and signed in (`~/.claude.json` has `oauthAccount`; no tokens are read), whether the status line points to ccbar, when it last sent input, and the live mode state |
+| `ccbar doctor` | Prints what the setup guide needs as JSON: whether Claude Code is installed and signed in (`~/.claude.json` has `oauthAccount`; no tokens are read), whether Claude Code's sign-in is in the keychain for live mode (`login_key`: `security find-generic-password` without `-w`, so only the item's existence is checked and the secret is never decrypted or read), whether the status line points to ccbar, when it last sent input, and the live mode state |
 | `ccbar connect [--keep]` | Adds ccbar's `statusLine` to `~/.claude/settings.json` (following a symlink), after copying the file to `settings.json.ccbar-backup`. Keeps every other key in order; refuses invalid JSON (`invalid`) and another status line (`other`) unless `--keep`, which saves the old one to `statusline-previous.json` and runs it after ccbar |
 | `ccbar disconnect` | Removes ccbar's `statusLine`, putting back the previous one if there was one |
 

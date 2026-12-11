@@ -29,6 +29,7 @@
         <a href="#install">入れる</a>
         <a href="#claude">ログイン</a>
         <a href="#connect">つなぐ</a>
+        <a href="#cloud">クラウドで使う人</a>
         <a href="#help">困ったとき</a>
         <a class="lang-switch" href="guide.html" hreflang="en" lang="en">English</a>
         <a class="nav-cta" href="https://github.com/hina-kura49/ccbar/releases/latest">ダウンロード</a>
@@ -48,6 +49,7 @@
           <a href="#claude">3. Claude Code にログイン</a>
           <a href="#connect">4. つなぐ</a>
           <a href="#menubar">5. メニューバーを見る</a>
+          <a href="#cloud">ブラウザ（クラウド）だけで使う人へ</a>
         </nav>
       </div>
       <div class="wrap">
@@ -93,6 +95,7 @@
               <p>はじめての時だけ、インターネットから入れたアプリを開いてよいか Mac が聞きます。「<strong>開く</strong>」を押します。</p>
               <p>CCBar は、Mac を起動したときに一緒に立ち上がるよう、ログイン項目に自分を足します。そのお知らせが出ることがあります。あとで切ることもできます。</p>
               <p>続けて CCBar の案内が開きます。この先の手順を、1 つずつ確かめながら進めてくれます。</p>
+              <p>最初に「Claude Code をどこで使いますか？」と聞かれます。この Mac のターミナルで使うなら上を選び、このまま下の手順へ進みます。ブラウザ（クラウド）だけで使うなら下を選び、<a href="#cloud">クラウドで使う人の手順</a>へ。</p>
             </div>
             <div class="shots">
               <figure>
@@ -191,7 +194,45 @@
       </div>
     </section>
 
-    <section class="section" id="use">
+    <section class="section" id="cloud">
+      <div class="wrap">
+        <p class="eyebrow">クラウドで使う人へ</p>
+        <h2>ブラウザ（クラウド）だけで Claude Code を使う</h2>
+        <p class="lead-wide">Web 版の Claude Code や Remote Control、スマホだけで使っていて、この Mac のターミナルでは使わない人の手順です。この場合、CCBar は「ライブの使用量」で数字を受け取ります。ボタン 1 つで「つなぐ」手順は要りません。</p>
+        <div class="split">
+          <ol class="install">
+            <li>
+              <h3>「ブラウザ（クラウド）やほかの端末で使う」を選ぶ</h3>
+              <p>案内の 2 ページ目「Claude Code をどこで使いますか？」で選びます。あとで「<strong>使い方ガイド…</strong>」から変えられます。</p>
+            </li>
+            <li>
+              <h3>Claude Code にログインだけする</h3>
+              <p><strong>ターミナルを開くのは、ログインのためのこの一度だけです。</strong>そのあとは開かなくてかまいません。Claude Code は、いつもどおりブラウザで使えます。</p>
+              <p>手順は<a href="#claude">上のログインの 4 つの手順</a>と同じです（Claude Code がまだ入っていなければ、先に入れます）。済むと、案内に緑の ✓ が付きます。</p>
+            </li>
+            <li>
+              <h3>同意して、ライブの使用量をオンにする</h3>
+              <p>案内が、何を送るのかを説明します。読んで「<strong>同意してオンにする</strong>」を押します。Mac が許可を求めたら「<strong>常に許可</strong>」を押します。</p>
+              <ul class="checks">
+                <li>問い合わせのために、Claude Code がこの Mac に保存したログインの鍵を送ります。送り先は Anthropic（Claude を作っている会社）だけです。</li>
+                <li>CCBar は鍵を保存も書き換えもしません。受け取るのは、使用量と枠が戻る時刻だけです。</li>
+              </ul>
+            </li>
+            <li>
+              <h3>メニューバーを見る</h3>
+              <p>数分で、メニューバーに <code>7d 41%</code> のように数字が出ます。そのあとは 5 分ごとに新しくなります。</p>
+              <p>メニューに「<strong>Claude Code にログインだけしてください…</strong>」と出たら、この Mac でのログインがまだという印です。押すと、ログインのページが開きます。</p>
+            </li>
+          </ol>
+          <div class="shots">
+            <figure><img class="shot" src="guide/app-ja-choose.jpg" alt="案内の質問: Claude Code をどこで使いますか？「ブラウザ（クラウド）やほかの端末で使う」を選んだところ" width="560" height="640" loading="lazy"><figcaption>どこで使うかを選ぶ</figcaption></figure>
+            <figure><img class="shot" src="guide/app-ja-live.jpg" alt="ライブの使用量をオンにするページ。何を、どこへ送るかの説明と「同意してオンにする」ボタン" width="560" height="640" loading="lazy"><figcaption>読んで、同意してオンにする</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt" id="use">
       <div class="wrap">
         <p class="eyebrow">ふだんの使い方</p>
         <h2>よく使う操作</h2>
@@ -205,20 +246,20 @@
       </div>
     </section>
 
-    <section class="section alt" id="settings">
+    <section class="section" id="settings">
       <div class="wrap narrow">
         <p class="eyebrow">設定</p>
         <h2>設定はすべてメニューにあります</h2>
         <table class="settings-table">
           <tr><th>ログイン時に起動</th><td>Mac の起動と一緒に CCBar を立ち上げます。はじめはオン。外すと切れます。</td></tr>
-          <tr><th>ライブの使用量（すべてのセッション）</th><td>Web 版の Claude Code や Remote Control の分も数えます。はじめはオフ。Mac が許可を求めたら「<strong>常に許可</strong>」を押します。</td></tr>
+          <tr><th>ライブの使用量（すべてのセッション）</th><td>Web 版の Claude Code や Remote Control の分も数えます。はじめはオフ（クラウドで使う人は案内でオンにします。<a href="#cloud">上の手順</a>）。Mac が許可を求めたら「<strong>常に許可</strong>」を押します。</td></tr>
           <tr><th>使い方ガイド…</th><td>ログインとつながりを確かめる・つなぐ・元に戻す。</td></tr>
           <tr><th>言葉</th><td>Mac の言語が日本語なら日本語、それ以外なら英語で出ます。</td></tr>
         </table>
       </div>
     </section>
 
-    <section class="section" id="help">
+    <section class="section alt" id="help">
       <div class="wrap narrow">
         <p class="eyebrow">困ったとき</p>
         <h2>うまくいかないとき</h2>
