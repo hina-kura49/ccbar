@@ -29,7 +29,7 @@ A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage yo
 - **Always visible**: `7d 59%` sits in the menu bar. Click it for the reset time and how long until it resets.
 - **Reset notification**: a macOS notification tells you when your 7-day limit has reset.
 - **Private by default**: out of the box it only reads the data Claude Code already passes to its status line. No API calls, no tokens.
-- **Live usage (optional)**: turn it on to count cloud and Remote Control sessions too.
+- **Live usage (optional)**: turn it on to count cloud and Remote Control sessions too. It isn't an officially published mechanism, so it may stop working without notice.
 - **Small and quiet**: launches at login (you can turn that off) and stays out of your way.
 
 ## Download
@@ -37,6 +37,8 @@ A tiny macOS menu bar app that shows how much of your Claude Code 7-day usage yo
 **[Download CCBar-macos-universal.dmg](https://github.com/hina-kura49/ccbar/releases/latest/download/CCBar-macos-universal.dmg)** (latest release, Apple Silicon and Intel). All versions are on the [Releases](https://github.com/hina-kura49/ccbar/releases) page, with `SHA256SUMS` to verify the download. The same app also comes as `CCBar-macos-universal.zip`, with the standalone `ccbar` command inside.
 
 You need macOS 13 or later and a Claude Code plan that reports usage limits in the status line (Pro or Max).
+
+**Who it's for:** people who use Claude Code in the Terminal on this Mac. If you use Claude Code only in the browser (cloud) or on other devices, ccbar doesn't support that yet, because the only official way to receive the numbers is the status line of Claude Code running in the Terminal.
 
 ## Install
 
@@ -75,7 +77,7 @@ Cloud sessions and sessions started by `claude remote-control` don't run the sta
 
 - It reuses the sign-in Claude Code saved in your keychain (`Claude Code-credentials`). It never refreshes or changes it; if it has expired, CCBar waits until Claude Code refreshes it.
 - The first time, macOS may ask whether `security` can use that keychain item. Click **Allow** or **Always Allow**.
-- It uses an endpoint Claude Code itself uses but that isn't publicly documented, so it may stop working after an update. CCBar then falls back to the status line.
+- It isn't an officially published mechanism, so it may stop working without notice. It uses an endpoint Claude Code itself uses but that isn't publicly documented. If it stops working, CCBar falls back to the status line.
 
 ## Privacy
 
@@ -90,7 +92,7 @@ Cloud sessions and sessions started by `claude remote-control` don't run the sta
 - **Is the app signed?** Yes. CCBar.app is signed with a Developer ID and notarized by Apple, so macOS opens it without the "can't verify" warning. The full source is here if you'd rather build it yourself.
 - **The menu bar shows `7d --`.** First check that you are signed in to Claude Code: open **Setup Guide…** and look for the green check on the sign-in page. Then check that it says **Connected** on the next page, and send a message in Claude Code. Values appear only on plans that report usage limits, and only after Claude Code has refreshed its status line at least once. A window that has just reset may drop out for a while.
 - **The value looks old.** Values are updated only while Claude Code is running in a terminal on this Mac. Check **Updated** in the menu. After 3 hours without an update, the bar shows `7d ≥41%`: usage may be higher, because the limit is shared across sessions.
-- **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. Turn on **Live Usage** to count them right away.
+- **Cloud sessions and Remote Control.** Claude Code on the web and sessions started by `claude remote-control` don't run the status line, so they can't send values. Their usage still counts toward the same limit, and shows up the next time a terminal session on your Mac refreshes. Turn on **Live Usage** to count them right away. Using Claude Code only in the cloud, with no terminal session on this Mac, isn't supported yet.
 - **I already use a status line.** The setting above replaces it. To keep yours, have your own script pass the same JSON to `ccbar-cli tap` on stdin.
 - **Why not the 5-hour window?** The status line often doesn't include it.
 - **Linux / Windows?** Only macOS is supported, because the menu bar app uses AppKit.
