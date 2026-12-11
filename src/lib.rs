@@ -6,6 +6,7 @@ use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 
 pub mod live;
+pub mod settings;
 pub mod store;
 
 // ---- Tunables ----
@@ -70,6 +71,13 @@ pub struct LiveStatus {
     pub last_ok: u64,
     /// Error code of the last attempt (`expired`, `no-credentials`, `request-failed`).
     pub error: Option<String>,
+}
+
+/// Saved as statusline-previous.json: a status line that was set before ccbar was connected.
+/// `ccbar tap --keep` runs it after saving the values, and `ccbar disconnect` puts it back.
+#[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
+pub struct PreviousStatusLine {
+    pub status_line: Option<serde_json::Value>,
 }
 
 /// Saved as notified.json.
